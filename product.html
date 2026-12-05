@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PSORI CURE | Product</title>
+<meta name="description" content="Oils, masks and soaks made for psoriasis-prone skin.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Jost:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="pp">
+<div id="loader" aria-hidden="true"><div class="logo-slot"><img src="logo.jpg" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'wordmark',textContent:'PSORI CURE'}))"></div><i></i></div>
+
+<header class="top">
+  <a class="logo-slot" href="index.html" aria-label="PSORI CURE home"><img src="logo.jpg" alt="PSORI CURE" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'wordmark',textContent:'PSORI CURE'}))"></a>
+  <nav aria-label="Main"><a href="index.html#shop">Shop</a><a href="index.html#about">Our story</a><a href="index.html#info">Product info</a><a href="index.html#faq">FAQs</a><a href="index.html#contact">Contact</a></nav>
+  <button class="cart-btn" id="cartOpen" aria-label="Open cart">Cart <b id="cartCount">0</b></button>
+</header>
+
+<main class="wrap" id="product"><div class="skel"></div></main>
+<footer><p>CARE FOR PSORIASIS-PRONE SKIN</p><small>&copy; PSORI CURE. Skincare products, not a medical treatment.</small></footer>
+
+
+<a class="fab wa" id="waFab" href="#" target="_blank" rel="noopener" aria-label="Chat on WhatsApp">WhatsApp</a>
+<button class="fab ai" id="aiBtn" aria-label="Open AI assistant">Ask AI</button>
+<div id="aiPanel" hidden><p>Our AI assistant is being set up. For now, message us on WhatsApp.</p><a class="btn" id="aiWa" href="#" target="_blank" rel="noopener">Open WhatsApp</a></div>
+
+<aside id="drawer" aria-label="Cart" hidden>
+  <div class="dh"><h3>Your cart</h3><button id="cartClose" aria-label="Close cart">Close</button></div>
+  <div id="cartBody"></div>
+</aside>
+<div id="toast" role="status"></div>
+<script src="products.js"></script>
+<script src="main.js"></script>
+<script src="product.js"></script>
+</body>
+</html>

@@ -1,15 +1,9 @@
 // ===== Settings: edit these =====
 const WHATSAPP_NUMBER = "923192514842"; // country code + number, no + or spaces
 const REVIEWS = []; // add only real reviews: {name:"", text:""}
-const PRODUCTS = [
-  {id:"naval-oil", cat:"Oils", name:"Naval Oil", price:550, desc:"Coconut, almond and olive dropper oil.", img:""},
-  {id:"psoriolio", cat:"Oils", name:"Psoriolio Anti-Itching Hair & Body Oil", price:1800, desc:"Hair and body oil for itchy skin.", img:""},
-  {id:"mud-mask", cat:"Masks", name:"Fuller's Earth Emollient Multani Mud Mask", price:1000, desc:"Emollient Multani mud mask.", img:""},
-  {id:"soak", cat:"Bath", name:"Anti Itching Soaking Solution", price:2200, desc:"A bath soak for itchy skin.", img:""}
-];
 // ================================
 const $ = s => document.querySelector(s);
-const money = n => "Rs " + n.toLocaleString("en-PK");
+const money = n => "PKR " + n.toLocaleString("en-PK");
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 let cart = [];
 try { cart = JSON.parse(localStorage.getItem("pc_cart") || "[]"); } catch (e) { cart = []; }
@@ -17,16 +11,17 @@ const save = () => { try { localStorage.setItem("pc_cart", JSON.stringify(cart))
 
 function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); setTimeout(()=>t.classList.remove("show"),1800); }
 
+const cardHTML = p => `<article class="card"><a class="ph" href="product.html?id=${p.id}"><img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy"></a>
+    <div class="b"><span class="cat">${esc(p.category)}</span><h3><a href="product.html?id=${p.id}">${esc(p.name)}</a></h3><span class="price">${money(p.price)}</span>
+    <button class="btn" data-add="${p.id}">Add to cart</button></div></article>`;
+
 function renderProducts(filter){
-  const list = filter ? PRODUCTS.filter(p => p.cat === filter) : PRODUCTS;
-  $("#products").innerHTML = list.map(p => `
-    <article class="card"><div class="ph">${p.img ? `<img src="${esc(p.img)}" alt="${esc(p.name)}">` : esc(p.name[0])}</div>
-    <div class="b"><h3>${esc(p.name)}</h3><p>${esc(p.desc)}</p><span class="price">${money(p.price)}</span>
-    <button class="btn" data-add="${p.id}">Add to cart</button></div></article>`).join("");
+  const box = $("#products"); if(!box) return;
+  box.innerHTML = (filter ? PRODUCTS.filter(p => p.category === filter) : PRODUCTS).map(cardHTML).join("");
 }
 
 function renderReviews(){
-  $("#reviews").innerHTML = REVIEWS.length
+  const rb=$("#reviews"); if(!rb) return; rb.innerHTML = REVIEWS.length
     ? REVIEWS.map(r => `<article class="card"><div class="b"><p>${esc(r.text)}</p><span class="price">${esc(r.name)}</span></div></article>`).join("")
     : `<div class="empty">Reviews from real customers will appear here.</div>`;
 }
@@ -66,7 +61,7 @@ document.addEventListener("click", e => {
     if(t.dataset.inc) setQty(t.dataset.inc, 1);
     if(t.dataset.dec) setQty(t.dataset.dec, -1);
     if("close" in t.dataset) openCart(false);
-    if(t.dataset.cat) renderProducts(t.dataset.cat);
+    if("cat" in t.dataset) renderProducts(t.dataset.cat);
   }
   const a = e.target.closest("a[href]");
   if(a && a.origin === location.origin && !a.hash && a.target !== "_blank"){ e.preventDefault(); document.body.classList.add("leaving"); setTimeout(()=>location.href=a.href,250); }
@@ -74,10 +69,10 @@ document.addEventListener("click", e => {
 $("#cartOpen").onclick = () => openCart(true);
 $("#cartClose").onclick = () => openCart(false);
 $("#aiBtn").onclick = () => { const p=$("#aiPanel"); p.hidden = !p.hidden; };
-$("#yr").textContent = new Date().getFullYear();
+const yr=$("#yr"); if(yr) yr.textContent = new Date().getFullYear();
 
 const wa = "https://wa.me/" + WHATSAPP_NUMBER + "?text=" + encodeURIComponent("Hello PSORI CURE, I have a question about your products.");
-["#waFab","#waLink","#aiWa"].forEach(s => $(s).href = wa);
+["#waFab","#waLink","#aiWa"].forEach(s => { const el=$(s); if(el) el.href = wa; });
 
 renderCart(); renderReviews();
 window.addEventListener("load", () => {
