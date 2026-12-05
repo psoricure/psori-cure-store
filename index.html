@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PSORI CURE | Care for psoriasis-prone skin</title>
+<meta name="description" content="Oils, masks and soaks made for psoriasis-prone skin.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Jost:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="loader" aria-hidden="true"><div class="logo-slot"><img src="logo.jpg" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'wordmark',textContent:'PSORI CURE'}))"></div><i></i></div>
+
+<header class="top">
+  <a class="logo-slot" href="#home" aria-label="PSORI CURE home"><img src="logo.jpg" alt="PSORI CURE" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'wordmark',textContent:'PSORI CURE'}))"></a>
+  <nav aria-label="Main"><a href="#shop">Shop</a><a href="#about">Our story</a><a href="#info">Product info</a><a href="#faq">FAQs</a><a href="#contact">Contact</a></nav>
+  <button class="cart-btn" id="cartOpen" aria-label="Open cart">Cart <b id="cartCount">0</b></button>
+</header>
+
+<main id="home">
+  <section class="hero">
+    <h1>CARE FOR PSORIASIS-PRONE SKIN</h1>
+    <p>Oils, masks and soaks made for skin that needs gentle, steady care.</p>
+    <div class="row"><a class="btn" href="#shop">Shop products</a><a class="btn ghost" href="#about">Our story</a></div>
+  </section>
+
+  <section id="about" class="wrap split">
+    <h2>Skincare built around one skin concern</h2>
+    <div><p>PSORI CURE is a skincare brand for people living with psoriasis-prone skin. Every product in the range has one clear job, so your routine stays simple.</p>
+    <p>Our products are skincare, not medicine. They are made to sit alongside the advice of your dermatologist.</p></div>
+  </section>
+
+  <section id="shop" class="wrap">
+    <h2>Featured products</h2>
+    <div class="grid" id="products">
+      <div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div>
+    </div>
+  </section>
+
+  <section class="wrap">
+    <h2>Shop by category</h2>
+    <div class="cats">
+      <a href="#shop" data-cat="Oils"><h3>Oils</h3><p>Naval Oil, Psoriolio Hair &amp; Body Oil</p></a>
+      <a href="#shop" data-cat="Masks"><h3>Masks</h3><p>Fuller's Earth Multani Mud Mask</p></a>
+      <a href="#shop" data-cat="Bath"><h3>Bath</h3><p>Anti Itching Soaking Solution</p></a>
+    </div>
+  </section>
+
+  <section class="wrap">
+    <h2>Why choose PSORI CURE</h2>
+    <ul class="why">
+      <li><h3>Made for psoriasis-prone skin</h3><p>The whole range is designed around this one concern.</p></li>
+      <li><h3>A small, focused range</h3><p>Four products, each with a clear purpose.</p></li>
+      <li><h3>Cash on delivery</h3><p>Pay when your order arrives.</p></li>
+      <li><h3>Help on WhatsApp</h3><p>Ask us about any product before you order.</p></li>
+    </ul>
+  </section>
+
+  <section id="info" class="wrap split">
+    <h2>Before you use any product</h2>
+    <div><p>Do a patch test on a small area and wait 24 hours. Stop using the product if you notice irritation.</p>
+    <p>Do not apply to broken or bleeding skin. Keep using any treatment your dermatologist has prescribed.</p></div>
+  </section>
+
+  <section class="wrap">
+    <h2>Customer reviews</h2>
+    <div class="grid" id="reviews"></div>
+  </section>
+
+  <section id="faq" class="wrap narrow">
+    <h2>Frequently asked questions</h2>
+    <details><summary>Is PSORI CURE a medical treatment?</summary><p>No. Our products are skincare. They do not replace medical treatment or your dermatologist's advice.</p></details>
+    <details><summary>Can I try a product on sensitive skin?</summary><p>Patch test first, on a small area, and wait 24 hours before regular use.</p></details>
+    <details><summary>How do I pay?</summary><p>Cash on delivery will be available at checkout.</p></details>
+    <details><summary>Can I ask questions before ordering?</summary><p>Yes. Message us on WhatsApp or any of our social pages.</p></details>
+  </section>
+
+  <section id="contact" class="wrap split">
+    <h2>Contact us</h2>
+    <div><p>Message us on WhatsApp for product questions and order help.</p>
+    <div class="row"><a class="btn" id="waLink" href="#" target="_blank" rel="noopener">Chat on WhatsApp</a></div>
+    <div class="social"><a href="https://www.instagram.com/psori_cure" target="_blank" rel="noopener">Instagram</a><a href="https://www.facebook.com/psoricure" target="_blank" rel="noopener">Facebook</a><a href="https://www.tiktok.com/@psoricure" target="_blank" rel="noopener">TikTok</a></div></div>
+  </section>
+</main>
+
+<footer>
+  <div class="logo-slot"><img src="logo.jpg" alt="PSORI CURE" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'wordmark',textContent:'PSORI CURE'}))"></div>
+  <p>CARE FOR PSORIASIS-PRONE SKIN</p>
+  <small>&copy; <span id="yr"></span> PSORI CURE. Skincare products, not a medical treatment.</small>
+</footer>
+
+<a class="fab wa" id="waFab" href="#" target="_blank" rel="noopener" aria-label="Chat on WhatsApp">WhatsApp</a>
+<button class="fab ai" id="aiBtn" aria-label="Open AI assistant">Ask AI</button>
+<div id="aiPanel" hidden><p>Our AI assistant is being set up. For now, message us on WhatsApp.</p><a class="btn" id="aiWa" href="#" target="_blank" rel="noopener">Open WhatsApp</a></div>
+
+<aside id="drawer" aria-label="Cart" hidden>
+  <div class="dh"><h3>Your cart</h3><button id="cartClose" aria-label="Close cart">Close</button></div>
+  <div id="cartBody"></div>
+</aside>
+<div id="toast" role="status"></div>
+<script src="main.js"></script>
+</body>
+</html>
