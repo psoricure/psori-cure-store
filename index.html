@@ -15,7 +15,7 @@
 
 <header class="top">
   <a class="logo-slot" href="#home" aria-label="PSORI CURE home"><img src="logo.jpg" alt="PSORI CURE" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'wordmark',textContent:'PSORI CURE'}))"></a>
-  <nav aria-label="Main"><a href="#shop">Shop</a><a href="#about">Our story</a><a href="#info">Product info</a><a href="#faq">FAQs</a><a href="#contact">Contact</a></nav>
+  <nav aria-label="Main"><a href="#shop">Shop</a><a href="#about">Our story</a><a href="#info">Product info</a><a href="#faq">FAQs</a><a href="#track">Track order</a><a href="#contact">Contact</a></nav>
   <button class="cart-btn" id="cartOpen" aria-label="Open cart">Cart <b id="cartCount">0</b></button>
 </header>
 
@@ -75,14 +75,35 @@
     <h2>Frequently asked questions</h2>
     <details><summary>Is PSORI CURE a medical treatment?</summary><p>No. Our products are skincare. They do not replace medical treatment or your dermatologist's advice.</p></details>
     <details><summary>Can I try a product on sensitive skin?</summary><p>Patch test first, on a small area, and wait 24 hours before regular use.</p></details>
-    <details><summary>How do I pay?</summary><p>Cash on delivery will be available at checkout.</p></details>
+    <details><summary>How do I pay?</summary><p>Cash on delivery. You pay when your order arrives.</p></details>
+    <details><summary>How do I track my order?</summary><p>Use the order number from your confirmation and the phone number you ordered with in the <a class="all" href="#track">Track your order</a> section below.</p></details>
     <details><summary>Can I ask questions before ordering?</summary><p>Yes. Message us on WhatsApp or any of our social pages.</p></details>
+  </section>
+
+  <section id="track" class="wrap split">
+    <h2>Track your order</h2>
+    <div><p>Enter the order number from your confirmation and the phone number you used when ordering.</p>
+    <form id="trackForm" class="form" novalidate>
+      <label>Order number<input name="order_number" required maxlength="20" placeholder="PC-1001" autocomplete="off"></label>
+      <label>Phone number<input name="phone" required maxlength="20" inputmode="tel" placeholder="03XX XXXXXXX" autocomplete="tel"></label>
+      <button class="btn" type="submit">Track order</button>
+    </form>
+    <div id="trackResult" class="result" role="status"></div></div>
   </section>
 
   <section id="contact" class="wrap split">
     <h2>Contact us</h2>
-    <div><p>Message us on WhatsApp for product questions and order help.</p>
+    <div><p>Message us on WhatsApp for product questions and order help, or send us a message below.</p>
     <div class="row"><a class="btn" id="waLink" href="#" target="_blank" rel="noopener">Chat on WhatsApp</a></div>
+    <form id="contactForm" class="form" novalidate>
+      <label>Your name<input name="name" required maxlength="100" autocomplete="name"></label>
+      <label>Phone or WhatsApp<input name="phone" maxlength="20" inputmode="tel" autocomplete="tel"></label>
+      <label>Email (optional)<input name="email" type="email" maxlength="120" autocomplete="email"></label>
+      <label>Message<textarea name="message" required maxlength="2000" rows="3"></textarea></label>
+      <input name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <button class="btn ghost" type="submit">Send message</button>
+    </form>
+    <div id="contactResult" class="result" role="status"></div>
     <div class="social"><a href="https://www.instagram.com/psori_cure" target="_blank" rel="noopener">Instagram</a><a href="https://www.facebook.com/psoricure" target="_blank" rel="noopener">Facebook</a><a href="https://www.tiktok.com/@psoricure" target="_blank" rel="noopener">TikTok</a></div></div>
   </section>
 </main>
