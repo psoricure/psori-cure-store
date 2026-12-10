@@ -34,10 +34,38 @@
 
   <section id="shop" class="wrap">
     <h2>Featured products</h2>
-    <p><a class="all" href="#shop" data-cat="">Show all products</a></p>
+    <div class="toolbar" role="search">
+      <div class="searchrow">
+        <input id="q" type="search" placeholder="Search, e.g. itchy scalp, bath, dry skin" aria-label="Search products" autocomplete="off" maxlength="100">
+        <button class="btn" id="aiSearchBtn" type="button">Smart search</button>
+        <label class="btn ghost" id="photoBtn" hidden>Search by photo<input type="file" id="photoIn" accept="image/jpeg,image/png,image/webp" hidden></label>
+      </div>
+      <div class="filters">
+        <select id="fCat" aria-label="Category"><option value="">All categories</option></select>
+        <input id="fMin" type="number" min="0" step="50" placeholder="Min PKR" aria-label="Minimum price">
+        <input id="fMax" type="number" min="0" step="50" placeholder="Max PKR" aria-label="Maximum price">
+        <label class="chk"><input type="checkbox" id="fStock"> Available only</label>
+        <select id="fSort" aria-label="Sort by">
+          <option value="featured">Sort: Featured</option><option value="price-asc">Price: low to high</option>
+          <option value="price-desc">Price: high to low</option><option value="name">Name: A to Z</option><option value="stock">Available first</option>
+        </select>
+      </div>
+      <p id="resultCount" class="fine" aria-live="polite"></p>
+    </div>
     <div class="grid" id="products">
       <div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div>
     </div>
+  </section>
+
+  <section class="wrap" data-bundles hidden>
+    <h2>Bundles &amp; savings</h2>
+    <p class="fine">Buy these together and save. The saving is applied automatically at checkout.</p>
+    <div class="grid" id="bundleBox"></div>
+  </section>
+
+  <section class="wrap" data-recent hidden>
+    <h2>Recently viewed</h2>
+    <div class="grid" id="recentBox"></div>
   </section>
 
   <section class="wrap">
@@ -125,5 +153,6 @@
 <div id="toast" role="status"></div>
 <script src="products.js"></script>
 <script src="main.js"></script>
+<script src="shop.js"></script>
 </body>
 </html>
