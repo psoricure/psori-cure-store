@@ -1,5 +1,5 @@
 // Staff only. Header: Authorization: Bearer <staff login token>
-// GET  /api/admin?view=orders|products|categories|reviews|coupons|settings|messages
+// GET  /api/admin?view=orders|products|categories|reviews|coupons|settings|messages|bundles
 // POST /api/admin { action: "...", ... }   (see docs/API.md)
 // Roles: support can view orders and messages; owner and manager can change the shop.
 const { json, sb, base, enc, readBody, str, dbError, getStaff, log, UUID, SLUG } = require("./_lib");
@@ -29,6 +29,7 @@ async function view(name, q, role) {
   }
   if (name === "coupons") return sb("/rest/v1/coupons?select=*&order=code");
   if (name === "settings") return sb("/rest/v1/settings?select=key,value,updated_at");
+  if (name === "bundles") return sb("/rest/v1/bundles?select=*,items:bundle_items(product_id,quantity)&order=sort_order");
   return null;
 }
 
@@ -39,7 +40,7 @@ async function saveProduct(b) {
   if (b.name !== undefined) { row.name = str(b.name, 120); if (row.name.length < 2) return { err: "Please enter the product name." }; }
   if (b.price !== undefined) { row.price = num(b.price, 0, 10000000); if (row.price === null) return { err: "Please enter a valid price." }; }
   if (b.category_id !== undefined) { if (b.category_id !== null && !UUID.test(b.category_id)) return { err: "Invalid category." }; row.category_id = b.category_id; }
-  for (const [f, max] of [["description", 5000], ["how_to", 2000], ["how_to_note", 1000], ["precautions", 2000]])
+  for (const [f, max] of [["description", 5000], ["how_to", 2000], ["how_to_note", 1000], ["precautions", 2000], ["visual_description", 600]])
     if (b[f] !== undefined) row[f] = b[f] === null ? null : str(b[f], max) || null;
   if (b.ingredients !== undefined) {
     if (!Array.isArray(b.ingredients) || b.ingredients.length > 50) return { err: "Ingredients must be a list (up to 50)." };
@@ -169,6 +170,39 @@ exports.handler = async (event) => {
       const v = num(b.value, 0, 100000);
       if (v === null) return bad("Please enter a valid shipping fee.");
       return done(await sb("/rest/v1/settings?key=eq.shipping_fee", { method: "PATCH", prefer: "return=representation", body: { value: String(v) } }), "setting", "shipping_fee", { value: v });
+    }
+    case "bundle.save": {
+      const slug = str(b.slug, 64);
+      if (!/^[a-z0-9-]{2,64}$/.test(slug)) return bad("Bundle ID must use small letters, numbers and dashes, e.g. oil-duo.");
+      const name = str(b.name, 120);
+      if (name.length < 2) return bad("Please enter the bundle name.");
+      if (!["percent", "fixed"].includes(b.discount_type)) return bad("Discount type must be percent or fixed.");
+      const value = num(b.discount_value, 0.01, b.discount_type === "percent" ? 100 : 10000000);
+      if (value === null) return bad("Please enter a valid discount.");
+      const items = Array.isArray(b.items) ? b.items : [];
+      if (items.length < 1 || items.length > 10) return bad("A bundle needs 1 to 10 products.");
+      const seen = new Set(), rows = [];
+      for (const i of items) {
+        const qty = Number(i && i.quantity || 1);
+        if (!i || !SLUG.test(i.product_id || "") || seen.has(i.product_id) || !Number.isInteger(qty) || qty < 1 || qty > 10) return bad("Each bundle item needs a product and a quantity from 1 to 10 (no repeats).");
+        seen.add(i.product_id); rows.push({ product_id: i.product_id, quantity: qty });
+      }
+      if (rows.reduce((s, i) => s + i.quantity, 0) < 2) return bad("A bundle needs at least 2 items in total.");
+      const r = await sb("/rest/v1/bundles?on_conflict=slug", { method: "POST", prefer: "resolution=merge-duplicates,return=representation",
+        body: { slug, name, description: str(b.description, 500) || null, discount_type: b.discount_type, discount_value: value,
+                is_active: b.is_active !== false, sort_order: intOrNull(b.sort_order, 0, 1000) || 0 } });
+      if (!r.ok) return dbError(r);
+      const id = r.data[0].id;
+      const del = await sb("/rest/v1/bundle_items?bundle_id=eq." + id, { method: "DELETE" });
+      if (!del.ok) return dbError(del);
+      const ins = await sb("/rest/v1/bundle_items", { method: "POST", body: rows.map(x => ({ bundle_id: id, ...x })) });
+      if (!ins.ok) return ins.data && ins.data.code === "23503" ? bad("One of the products was not found.") : dbError(ins);
+      await log(user.id, role, action, "bundle", slug, { items: rows, discount_type: b.discount_type, discount_value: value });
+      return json(200, { ...r.data[0], items: rows });
+    }
+    case "bundle.delete": {
+      if (!/^[a-z0-9-]{2,64}$/.test(b.slug || "")) return bad("Invalid bundle.");
+      return done(await sb("/rest/v1/bundles?slug=eq." + enc(b.slug), { method: "DELETE" }), "bundle", b.slug, {});
     }
     default:
       return bad("Unknown action.");
