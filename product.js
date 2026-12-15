@@ -1,5 +1,5 @@
 // Product page. Waits for the products and reviews from the database, then draws the page.
-Promise.all([productsReady, reviewsReady]).then(function(){
+Promise.all([productsReady, reviewsReady, window.fxReady || Promise.resolve()]).then(function(){
 const root=document.getElementById("product"); if(!root||typeof PRODUCTS==="undefined") return;
 const p=PRODUCTS.find(x=>x.id===new URLSearchParams(location.search).get("id"));
 if(!p){ root.innerHTML='<div class="empty">This product was not found. <a class="all" href="index.html#shop">Back to shop</a></div>'; return; }

@@ -104,7 +104,7 @@
   function ordersHTML(orders) {
     if (!orders.length) return '<p class="fine">No orders yet. When you order while logged in, it appears here.</p>';
     return `<div class="olist">${orders.map(o => `<article class="ocard"><div class="ohead"><div><strong>${esc(o.order_number)}</strong><span class="fine">${esc(fmtDate(o.created_at))}</span></div>
-      <div class="end"><span class="tag${o.status === "delivered" ? " in" : ""}">${esc(statusLabel[o.status] || o.status)}</span><span class="price">${money(o.total)}</span></div></div>
+      <div class="end"><span class="tag${o.status === "delivered" ? " in" : ""}">${esc(statusLabel[o.status] || o.status)}</span><span class="price">${moneyP(o.total)}</span></div></div>
       <ul class="oitems">${(o.items || []).map(i => `<li>${esc(i.product_name)} × ${Number(i.quantity)}</li>`).join("")}</ul>
       <details class="otrack"><summary>Track this order</summary>${trackHTML(o)}</details>
       <div class="btnrow"><button class="btn ghost" data-reorder="${esc(o.order_number)}">Order again</button><button class="btn ghost" data-invoice="${esc(o.order_number)}">Invoice</button>${o.status === "delivered" ? `<button class="btn ghost" data-review="${esc(o.order_number)}">Write a review</button>` : ""}</div></article>`).join("")}</div>`;
@@ -231,7 +231,7 @@
   // Printable invoice (opens in a new tab: use Print, then “Save as PDF”)
   function openInvoice(num) {
     const A = window.PC_AUTH || {}, p = A.profile || {}, o = (A.orders || []).find(x => x.order_number === num); if (!o) return;
-    const row = i => `<tr><td>${esc(i.product_name)}</td><td class="r">${Number(i.quantity)}</td><td class="r">${money(i.unit_price)}</td><td class="r">${money(i.line_total)}</td></tr>`;
+    const row = i => `<tr><td>${esc(i.product_name)}</td><td class="r">${Number(i.quantity)}</td><td class="r">${moneyP(i.unit_price)}</td><td class="r">${moneyP(i.line_total)}</td></tr>`;
     const addr = [o.ship_line1, o.ship_city, o.ship_province, o.ship_postal].filter(Boolean).map(esc).join(", ");
     const line = (l, v) => `<tr><td colspan="3" class="r">${l}</td><td class="r">${v}</td></tr>`;
     const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Invoice ${esc(num)} | PSORI CURE</title>
@@ -245,8 +245,8 @@ table{width:100%;border-collapse:collapse;margin-top:20px}th,td{padding:9px 6px;
 <div><strong>Delivery address</strong><br>${addr || '<span class="muted">As given when ordering</span>'}</div>
 <div><strong>Payment</strong><br>${o.payment_status === "paid" ? "Paid" : "Cash on delivery"}<br><span class="muted">Status: ${esc(statusLabel[o.status] || o.status)}</span></div></div>
 <table><thead><tr><th>Product</th><th class="r">Qty</th><th class="r">Price</th><th class="r">Amount</th></tr></thead><tbody>${(o.items || []).map(row).join("")}
-${line("Subtotal", money(o.subtotal))}${Number(o.discount_total) ? line("Discount", "− " + money(o.discount_total)) : ""}${line("Delivery", Number(o.shipping_fee) ? money(o.shipping_fee) : "Free")}
-<tr class="tot"><td colspan="3" class="r">Total</td><td class="r">${money(o.total)}</td></tr></tbody></table>
+${line("Subtotal", moneyP(o.subtotal))}${Number(o.discount_total) ? line("Discount", "− " + moneyP(o.discount_total)) : ""}${line("Delivery", Number(o.shipping_fee) ? moneyP(o.shipping_fee) : "Free")}
+<tr class="tot"><td colspan="3" class="r">Total</td><td class="r">${moneyP(o.total)}</td></tr></tbody></table>
 <p class="foot">Thank you for shopping with PSORI CURE. Our products are skincare, not a medical treatment. This is a receipt for your order.</p>
 <button onclick="window.print()">Print or save as PDF</button></body></html>`;
     const url = URL.createObjectURL(new Blob([html], { type: "text/html" }));

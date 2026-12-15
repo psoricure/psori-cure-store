@@ -236,3 +236,23 @@ body.has-tray #toast{bottom:5.2rem}
 .ocard,.orow{min-width:0}
 .ocard .ohead .end{flex:none}
 .otrack summary{font-family:inherit;font-weight:500}
+
+/* ===== Phase 6: checkout, shipping, payments, currency ===== */
+.cur-sel{background:var(--black);color:var(--text);border:1px solid var(--line);border-radius:2px;padding:.45rem .5rem;font:inherit;font-size:.85rem;cursor:pointer;margin-right:.4rem}
+.cur-sel:focus{outline:none;border-color:var(--gold)}
+#coForm h4{margin:1.1rem 0 .4rem;color:var(--gold);font-weight:500}
+#coForm select{width:100%;background:var(--black);border:1px solid var(--line);color:var(--text);padding:.7rem .8rem;border-radius:2px;font:inherit}
+#coForm select:focus{outline:none;border-color:var(--gold)}
+#coForm .chk{display:flex;align-items:center;gap:.5rem;font-size:.9rem;margin:.6rem 0}
+.payopts{display:grid;gap:.55rem}
+.payopts .opt{display:flex;gap:.7rem;align-items:flex-start;border:1px solid var(--line);padding:.7rem .85rem;border-radius:2px;cursor:pointer;background:var(--black)}
+.payopts .opt:has(input:checked){border-color:var(--gold)}
+.payopts .opt.off{opacity:.55;cursor:not-allowed}
+.payopts .opt span{display:grid;gap:.15rem;font-size:.9rem}
+.payopts .opt small{color:var(--muted,#9a9486);font-size:.8rem}
+.fx-stamp{display:block;margin-top:.3rem;font-size:.8rem;opacity:.8}.fx-stamp a{color:inherit}
+#billBox[hidden]{display:none}
+#coForm label.chk{display:flex!important;flex-direction:row;align-items:flex-start;justify-content:flex-start;gap:.6rem}
+#coForm label.chk input{width:auto;flex:none;margin-top:.3rem}
+#coForm .payopts .opt{display:flex!important;flex-direction:row;gap:.7rem}
+#coForm .payopts .opt input{width:auto;flex:none;margin-top:.3rem}
