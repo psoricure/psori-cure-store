@@ -103,9 +103,10 @@
   };
 
   // ---------- language ----------
-  var RU_STRONG = /(^|\s)(kya|kaise|kaisay|kaisi|hai|hain|hoga|mujhe|mujhay|mjhe|chahiye|chahye|chahiyay|kharish|khujli|baal|qeemat|keemat|kitna|kitni|kitne|nahi|nahin|shukriya|aap|lagana|lagaun|istemal|istamal|nahana|khushk|khushki|jild|chehra|daane|bata|batao|bataiye|assalam|salam|aoa|kaun|tum|tumhara|apka|aapka|haal|acha|accha|theek|thik|alvida|hafiz|shukar|bilkul)(\s|$)/;
+  var RU_STRONG = /(^|\s)(kya|kaise|kaisay|kaisi|hai|hain|hoga|mujhe|mujhay|mjhe|chahiye|chahye|chahiyay|kharish|khujli|baal|qeemat|keemat|kitna|kitni|kitne|nahi|nahin|shukriya|aap|lagana|lagaun|istemal|istamal|nahana|khushk|khushki|jild|chehra|daane|bata|batao|bataiye|assalam|salam|aoa|kaun|tum|tumhara|apka|aapka|haal|acha|accha|theek|thik|alvida|hafiz|shukar|bilkul|kesi|kese|kesa|kc|kia|kiya|ky|hu|hun|hoon|hn|krna|karna|karo|kro|nai|thk|bht|bohat|boht|bohot|shukria|sukriya|mera|meri|mere|yar|yaar|chaiye|milta|milega|kidhar|kaha|konsa|kaunsa|wala|wali|sahi|abhi|lekin|magar|achi|achha|kuch|kch)(\s|$)/;
+  var RU_SALAM = /(^|\s)(a?s+a?lam\w*|asalam\w*|aoa|slam|salaam\w*)(\s|$)/;
   var RU_WEAK = /(^|\s)(ho|ka|ki|ke|mein|se|ko|ap|aur|bhi|kab|kahan|dane|dawa)(?=\s|$)/g;
-  var RU_WORDS = { test: function (t) { return RU_STRONG.test(t) || (t.match(RU_WEAK) || []).length >= 2; } };
+  var RU_WORDS = { test: function (t) { return RU_STRONG.test(t) || RU_SALAM.test(t) || (t.match(RU_WEAK) || []).length >= 2; } };
   function detect(t) {
     if (/[\u4e00-\u9fff]/.test(t)) return "zh";
     if (/[\u0600-\u06FF]/.test(t)) return "ur";
@@ -120,6 +121,9 @@
   var ENG = /(^|[^a-z])(the|is|are|does|did|can|could|would|how|what|where|when|why|which|who|my|your|you|we|with|have|has|need|want|please|hi|hello|hey|thanks|thank|ok|okay|help|best|good|buy|bye|goodbye|great|nice|fine|sure|yes|under|below|less|than|cheap|cheaper|budget|about|any|some|tell|show)([^a-z]|$)/;
   var ENG_DOMAIN = /(^|[^a-z])(price|prices|cost|oil|mask|naval|navel|psoriolio|fuller|fullers|soaking|solution|itch|itching|itchy|scalp|dry|skin|face|bath|delivery|shipping|track|stock|cod|cash|product|products|cart|whatsapp)([^a-z]|$)/;
   var URDU_ONLY = /[ٹڈڑںےہھۓ]/;
+  // Latin-script languages we translate (Italian, Spanish, French, German, Portuguese, Turkish...): only when there is real evidence,
+  // so Roman Urdu with unusual spelling is never sent to the translator by mistake.
+  var FOREIGN_LATIN = /[ñáéíóúàèìòùâêîôûäöüßçşğıãõœ]|(^|\s)(ciao|buongiorno|buonasera|grazie|prego|quanto|costa|prezzo|vorrei|voglio|ordine|spedizione|consegna|pelle|prurito|aiuto|salve|hola|gracias|cuanto|cuesta|precio|quiero|necesito|tengo|pedido|piel|ayuda|buenos|buenas|bonjour|merci|combien|prix|veux|besoin|commande|livraison|peau|aide|bonsoir|hallo|danke|bitte|wie|viel|kostet|preis|ich|brauche|bestellung|lieferung|haut|juckreiz|hilfe|guten|ola|obrigado|obrigada|custa|preco|quero|preciso|entrega|pele|coceira|ajuda|merhaba|tesekkur|fiyat|nedir|istiyorum|siparis|kargo|cilt|yardim|gunaydin|dank|goedemorgen|hoeveel|prijs|dziekuje|czesc|ile|cena|selamat|terima|berapa|harga)(\s|$)/;
   function needsMT(raw) {
     var t = norm(raw);
     if (!/[^\s\d\u0000-\u002F\u003A-\u0040\u005B-\u0060\u007B-\u00BF\u2000-\u2BFF\uD800-\uDFFF]/.test(t)) return false; // no letters
@@ -128,7 +132,7 @@
     if (/[^\u0000-\u024F\s\u2000-\u2BFF\uD800-\uDFFF]/.test(t)) return true; // any other script
     if (RU_WORDS.test(t) || ENG.test(t)) return false;
     if (ENG_DOMAIN.test(t) && t.split(" ").length <= 2) return false;   // short product words like "price" or "naval oil"
-    return true;                                                  // Latin text with no English / Roman Urdu word (Italian, Turkish, Spanish...)
+    return FOREIGN_LATIN.test(t);                                 // Latin text: only when it clearly is another language
   }
   var SCRIPTS = [[/[\u0400-\u04FF]/, "ru"], [/[\u0370-\u03FF]/, "el"], [/[\u0590-\u05FF]/, "he"], [/[\u0600-\u06FF]/, "ar"], [/[\u3040-\u30FF]/, "ja"], [/[\uAC00-\uD7AF]/, "ko"], [/[\u0E00-\u0E7F]/, "th"], [/[\u0900-\u097F]/, "hi"], [/[\u0980-\u09FF]/, "bn"]];
   var RTL = { ar: 1, fa: 1, he: 1, ur: 1, ps: 1, ku: 1, sd: 1 };
@@ -187,7 +191,7 @@
     if (!needsMT(raw)) return Promise.resolve(reply(raw, products));
     return mt(raw, "Autodetect", "en").then(function (a) {
       var src = a.src || guessScript(raw);
-      if (/^(en|ur|zh)$/.test(src) || (!src && !/[^\u0000-\u024F]/.test(raw))) return reply(raw, products);
+      if (!/^(it|es|fr|de|pt|tr|ru|uk|ar|fa|he|hi|bn|el|ja|ko|th|vi|id|ms|nl|pl|ro|cs|sv|da|no|fi|hu|bg|sr|hr|sk|sl|ta|te|ur_|ps)$/.test(src)) return reply(raw, products);
       return viaEnglish(a.text, src, products);
     }).catch(function () { var r = reply(raw, products); if (r.lang === "other" || needsMT(raw)) r.text = L.en.other; return r; });
   }
@@ -195,7 +199,7 @@
   // ---------- intents ----------
   var R = {
     doctor: /bleed|blood|infect|\bpus\b|fever|\bpain|swell|\bbaby|child|infant|toddler|khoon|bukhar|dard|bacha|bachay|bachon|sojan|خون|بخار|درد|بچہ|بچے|بچوں|انفیکشن|سوجن|پیپ|出血|流血|血|感染|发烧|发热|疼|痛|肿|脓|婴儿|宝宝|孩子|儿童|小孩/,
-    howru: /how are you|how r u|how do you do|how.s it going|kaise ho|kaisay ho|kese ho|kaisi ho|aap kaise|ap kaise|kya haal|kia haal|haal chal|کیسے ہو|کیسی ہو|کیسے ہیں|کیا حال|آپ کیسے|你好吗|最近怎么样|过得怎么样/,
+    howru: /(^|\s)(kc|kese|kesi|kesa|kaise|kaisay|kaisi|kaisa)\s+(aap\s+|ap\s+|tum\s+)?(ho|hu|hun|hn|hoon|hain)(\s|$)|how are you|how r u|how do you do|how.s it going|kaise ho|kaisay ho|kese ho|kaisi ho|aap kaise|ap kaise|kya haal|kia haal|haal chal|کیسے ہو|کیسی ہو|کیسے ہیں|کیا حال|آپ کیسے|你好吗|最近怎么样|过得怎么样/,
     who: /who are you|what are you|are you a bot|are you real|aap kaun|ap kaun|tum kaun|kaun ho|آپ کون|تم کون|کون ہو|你是谁|你是机器人/,
     bye: /^(bye|goodbye|see you|take care|allah hafiz|khuda hafiz|khudahafiz|alvida|اللہ حافظ|خدا حافظ|الوداع|再见|拜拜)/,
     okay: /^(ok|okay|k|theek hai|theek|thik hai|acha|accha|achha|haan|han|ji|ji haan|yes|sure|fine|great|nice|good|ٹھیک ہے|ٹھیک|اچھا|ہاں|جی|好的|好|行|嗯)$/,
