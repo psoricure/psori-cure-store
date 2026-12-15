@@ -9,11 +9,26 @@ exports.handler = async (event) => {
   const r = await rpc("track_order", { p_number: num, p_phone: phone });
   if (!r.ok) return dbError(r);
   if (!r.data) return json(404, { error: "We could not find an order with those details." });
-  // extra details (online payment, delivery estimate); skipped quietly if the new columns are not there yet
+  // extra details (products, dates, timeline); each part is skipped quietly if its table is not there yet
   const out = { ...r.data };
   if (out.order_number) {
-    const x = await sb("/rest/v1/orders?select=payment_provider,payment_status,est_delivery,ship_country&order_number=eq." + enc(out.order_number));
-    if (x.ok && x.data && x.data[0]) Object.assign(out, { payment_provider: x.data[0].payment_provider, payment_status: x.data[0].payment_status || out.payment_status, est_delivery: x.data[0].est_delivery, ship_country: x.data[0].ship_country });
+    const n = enc(out.order_number);
+    const cols = "payment_provider,payment_status,est_delivery,ship_country,created_at,items:order_items(product_name,quantity,line_total),shipments(courier,tracking_number,tracking_url)";
+    let x = await sb("/rest/v1/orders?select=" + cols + "&order_number=eq." + n);
+    if (!x.ok) x = await sb("/rest/v1/orders?select=payment_status,created_at,items:order_items(product_name,quantity,line_total),shipments(courier,tracking_number)&order_number=eq." + n);
+    if (!x.ok) x = await sb("/rest/v1/orders?select=payment_provider,payment_status,est_delivery,ship_country&order_number=eq." + n);
+    const o = x.ok && x.data && x.data[0];
+    if (o) {
+      Object.assign(out, { payment_provider: o.payment_provider, payment_status: o.payment_status || out.payment_status, est_delivery: o.est_delivery, ship_country: o.ship_country,
+        created_at: o.created_at || out.created_at, items: o.items || out.items || [] });
+      const sh = (o.shipments || [])[0];
+      if (sh) Object.assign(out, { courier: sh.courier || out.courier, tracking_number: sh.tracking_number || out.tracking_number, tracking_url: sh.tracking_url || null });
+    }
+    const ev = await sb("/rest/v1/order_events?select=status,created_at&order_number=eq." + n + "&order=created_at.asc");
+    out.timeline = ev.ok && Array.isArray(ev.data) ? ev.data : [];
+    const rq = await sb("/rest/v1/order_requests?select=kind,status,refund_amount&order_number=eq." + n + "&order=created_at.desc&limit=1");
+    out.request = rq.ok && rq.data && rq.data[0] ? rq.data[0] : null;
+    out.tracking_source = "Updated by our team";
   }
   return json(200, out);
 };

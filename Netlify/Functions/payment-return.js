@@ -2,6 +2,7 @@
 // and the tracker matches the one we created for that order.
 const { sb, readBody, str, enc, allowed, log } = require("./_lib");
 const { validSignature, trackerEnded } = require("./_safepay");
+const notify = require("./_notify");
 
 const go = (to) => ({ statusCode: 303, headers: { Location: to, "Cache-Control": "no-store" }, body: "" });
 
@@ -19,7 +20,7 @@ exports.handler = async (event) => {
   const r = await sb("/rest/v1/orders?order_number=eq." + enc(order) + "&payment_reference=eq." + enc(tracker) + "&payment_status=neq.paid",
     { method: "PATCH", prefer: "return=representation", body: { payment_status: "paid", paid_at: new Date().toISOString() } });
   const hit = r.ok && Array.isArray(r.data) && r.data.length > 0;
-  if (hit) await log(null, "system", "payment.paid", "order", order, { provider: "safepay" });
+  if (hit) { await log(null, "system", "payment.paid", "order", order, { provider: "safepay" }); await notify.send("payment_received", order, event); }
   // already paid earlier (customer refreshed the page) also counts as success
   let paid = hit;
   if (!paid && r.ok) { const c = await sb("/rest/v1/orders?select=payment_status&order_number=eq." + enc(order) + "&payment_reference=eq." + enc(tracker)); paid = c.ok && c.data && c.data[0] && c.data[0].payment_status === "paid"; }

@@ -8,7 +8,7 @@ const MANAGERS = ["owner", "manager"];
 const num = (v, min, max) => { const n = Number(v); return Number.isFinite(n) && n >= min && n <= max ? Math.round(n * 100) / 100 : null; };
 const intOrNull = (v, min, max) => v === null || v === "" || v === undefined ? null : (Number.isInteger(Number(v)) && Number(v) >= min && Number(v) <= max ? Number(v) : undefined);
 const bad = (m) => json(400, { error: m });
-const ORDER_STATUS = ["pending", "confirmed", "packed", "shipped", "delivered", "cancelled", "returned"];
+const ORDER_STATUS = require("./_orders").ALL_STATUS;
 
 async function view(name, q, role) {
   if (name === "orders") {

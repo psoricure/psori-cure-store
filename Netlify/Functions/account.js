@@ -23,8 +23,22 @@ async function overview(user, me) {
     sb("/rest/v1/account_deletion_requests?select=id,status,requested_at" + q + "&order=requested_at.desc&limit=1")
   ]);
   // Delivery address columns are included when they exist; if not, the order list still works without them.
-  let orders = await ordersQ(ORDER_BASE + ORDER_SHIP);
+  let orders = await ordersQ(ORDER_BASE.replace("shipments(courier,tracking_number,status)", "shipments(courier,tracking_number,tracking_url,status)") + ORDER_SHIP);
+  if (!orders.ok) orders = await ordersQ(ORDER_BASE + ORDER_SHIP);
   if (!orders.ok) orders = await ordersQ(ORDER_BASE);
+  // timeline and requests for these orders (skipped quietly if the Phase 7 tables are not there yet)
+  const nums = list(orders).map(o => o.order_number);
+  if (nums.length) {
+    const inList = "in.(" + nums.map(enc).join(",") + ")";
+    const [ev, rq] = await Promise.all([
+      sb("/rest/v1/order_events?select=order_number,status,created_at&order_number=" + inList + "&order=created_at.asc"),
+      sb("/rest/v1/order_requests?select=order_number,kind,status,refund_amount,created_at&order_number=" + inList + "&order=created_at.desc")
+    ]);
+    for (const o of list(orders)) {
+      o.events = list(ev).filter(e => e.order_number === o.order_number).map(e => ({ status: e.status, created_at: e.created_at }));
+      o.request = list(rq).find(x => x.order_number === o.order_number) || null;
+    }
+  }
   return {
     user: { email: user.email }, email_verified: verified,
     customer: { name: me.full_name, phone: me.phone, email: me.email },

@@ -1,6 +1,8 @@
 const { json, rpc, sb, enc, readBody, str, dbError, allowed, tooMany, getUser, getCustomer, UUID, SLUG, log } = require("./_lib");
 const { applyShipping, rates, CURRENCIES, num } = require("./_checkout");
 const safepay = require("./_safepay");
+const { addEvent } = require("./_orders");
+const notify = require("./_notify");
 
 exports.handler = async (event) => {
   if (event.httpMethod !== "POST") return json(405, { error: "Method not allowed." });
@@ -60,7 +62,7 @@ exports.handler = async (event) => {
   const core = { shipping_fee: fin.shipping_fee, total: fin.total };
   const extra = { ship_country: country, bill_name: bill.name, bill_line1: bill.line1, bill_city: bill.city, bill_province: bill.province, bill_postal: bill.postal, bill_country: bill.country,
     tax_total: num(fin.tax), est_delivery: fin.est_delivery || null, payment_provider: method === "online" ? "safepay" : null,
-    display_currency: dispRate ? cur : null, display_rate: dispRate };
+    display_currency: dispRate ? cur : null, display_rate: dispRate, notify_email: customer.email || null };
   const byNo = "/rest/v1/orders?order_number=eq." + enc(placed.order_number);
   let pr = await sb(byNo, { method: "PATCH", body: { ...core, ...extra } });
   if (!pr.ok) { console.error("Order update failed, retrying with core fields:", pr.status); pr = await sb(byNo, { method: "PATCH", body: core }); }
@@ -81,5 +83,9 @@ exports.handler = async (event) => {
     }
     await log(me ? me.id : null, me ? "customer" : "guest", "order.online_started", "order", placed.order_number, { provider: "safepay" });
   }
+  // 5) timeline + confirmation email (a problem here never stops the order)
+  await addEvent(placed.order_number, "pending", "Order placed", "system", null);
+  const mail = await notify.send("order_placed", placed.order_number, event);
+  out.email = mail && mail.status === "sent" ? "sent" : "not_sent";
   return json(201, out);
 };
