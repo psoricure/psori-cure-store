@@ -1,7 +1,7 @@
 // Safepay sends the customer back here after paying or cancelling. The payment is accepted only if the signature is valid
 // and the tracker matches the one we created for that order.
 const { sb, readBody, str, enc, allowed, log } = require("./_lib");
-const { validSignature } = require("./_safepay");
+const { validSignature, trackerEnded } = require("./_safepay");
 
 const go = (to) => ({ statusCode: 303, headers: { Location: to, "Cache-Control": "no-store" }, body: "" });
 
@@ -13,7 +13,9 @@ exports.handler = async (event) => {
   if (q.cancelled) return go("/?payment=cancelled&order=" + enc(order) + "#track");
   if (!(await allowed(event, "payret", 30, 600))) return go("/?payment=failed#track");
   const tracker = str(b.tracker || q.tracker, 120), sig = str(b.sig || q.sig, 200);
-  if (!order || !validSignature(tracker, sig)) return go("/?payment=failed&order=" + enc(order) + "#track");
+  if (!order || !tracker) return go("/?payment=failed&order=" + enc(order) + "#track");
+  // accepted if the signature is valid, or Safepay itself confirms the payment finished
+  if (!validSignature(tracker, sig) && !(await trackerEnded(tracker))) return go("/?payment=failed&order=" + enc(order) + "#track");
   const r = await sb("/rest/v1/orders?order_number=eq." + enc(order) + "&payment_reference=eq." + enc(tracker) + "&payment_status=neq.paid",
     { method: "PATCH", prefer: "return=representation", body: { payment_status: "paid", paid_at: new Date().toISOString() } });
   const hit = r.ok && Array.isArray(r.data) && r.data.length > 0;
