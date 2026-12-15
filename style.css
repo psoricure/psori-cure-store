@@ -207,3 +207,32 @@ body.has-tray #toast{bottom:5.2rem}
 #toast{opacity:0;visibility:hidden;transition:transform .3s,opacity .3s,visibility .3s}
 #toast.show{opacity:1;visibility:visible}
 @media(max-width:760px){body.pp.has-tray .fab.wa{bottom:9rem}body.pp.has-tray .fab.ai{bottom:12.4rem}}
+
+/* ===== Phase 5: customer dashboard ===== */
+.dtabs{overflow-x:auto;white-space:nowrap;scrollbar-width:thin}
+.dtabs button{flex:none;padding:.6rem .8rem}
+.dbody{display:grid;gap:.8rem}
+.ocard{border:1px solid var(--line);border-radius:4px;padding:.8rem .9rem;display:grid;gap:.55rem}
+.ocard .ohead{display:flex;justify-content:space-between;gap:.8rem;align-items:flex-start}
+.ocard .ohead>div:first-child{display:grid;gap:.1rem}
+.ocard .end{display:grid;justify-items:end;gap:.3rem}
+.oitems{list-style:none;margin:0;padding:0;display:grid;gap:.15rem;color:var(--muted);font-size:.9rem}
+.otrack summary{cursor:pointer;color:var(--gold);font-size:.9rem}
+.otrack[open] summary{margin-bottom:.5rem}
+.steps{display:flex;gap:.3rem;list-style:none;margin:0;padding:0;flex-wrap:wrap}
+.steps li{flex:1 1 4.5rem;text-align:center;font-size:.75rem;padding:.35rem .2rem;border-top:3px solid var(--line);color:var(--muted)}
+.steps li.done{border-color:var(--gold);color:var(--text)}
+.steps li.now{border-color:var(--gold);color:var(--gold);font-weight:600}
+.btnrow{display:flex;gap:.5rem;flex-wrap:wrap}
+.btnrow .btn{padding:.5rem .9rem;font-size:.85rem;text-decoration:none}
+.form .opt{display:flex;align-items:flex-start;gap:.6rem;color:var(--text);font-size:.92rem}
+.form .opt input{width:auto;margin-top:.25rem;flex:none}
+.form select{background:var(--black);border:1px solid var(--line);color:var(--text);padding:.7rem .8rem;border-radius:2px;font:inherit;width:100%}
+.form select:focus,.form textarea:focus{outline:none;border-color:var(--gold)}
+.form input:disabled{opacity:.6}
+.mbox h4{margin-top:.8rem}
+.mbox{grid-template-columns:minmax(0,1fr)}
+.dbody{grid-template-columns:minmax(0,1fr)}
+.ocard,.orow{min-width:0}
+.ocard .ohead .end{flex:none}
+.otrack summary{font-family:inherit;font-weight:500}

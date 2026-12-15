@@ -10,13 +10,13 @@
   modal.id = "pcModal"; modal.className = "modal"; modal.hidden = true;
   modal.innerHTML = '<div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mTitle"><button class="mclose" aria-label="Close">×</button><div id="mBody"></div></div>';
   document.body.appendChild(modal);
-  let lastFocus = null;
+  let lastFocus = null, modalKind = "";
   function openModal(html) {
-    lastFocus = document.activeElement;
+    lastFocus = document.activeElement; modalKind = "";
     $("#mBody").innerHTML = html; modal.hidden = false; document.body.classList.add("noscroll");
     const f = modal.querySelector("input,button:not(.mclose),a"); (f || modal.querySelector(".mclose")).focus();
   }
-  function closeModal() { modal.hidden = true; document.body.classList.remove("noscroll"); if (lastFocus) lastFocus.focus(); }
+  function closeModal() { modal.hidden = true; modalKind = ""; document.body.classList.remove("noscroll"); if (lastFocus) lastFocus.focus(); }
   modal.addEventListener("click", e => { if (e.target === modal || e.target.closest(".mclose")) closeModal(); });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !modal.hidden) closeModal(); });
 
@@ -49,7 +49,7 @@
     if (!(await ensureToken())) return null;
     try {
       const a = await api("account");
-      Object.assign(window.PC_AUTH, { profile: a.customer, addresses: a.addresses || [], orders: a.orders || [], needs_profile: !!a.needs_profile, serverCart: a.cart || [], serverWish: a.wishlist || [] });
+      Object.assign(window.PC_AUTH, { profile: a.customer, addresses: a.addresses || [], orders: a.orders || [], needs_profile: !!a.needs_profile, serverCart: a.cart || [], serverWish: a.wishlist || [], verified: !!a.email_verified, prefs: a.prefs, prefs_available: a.prefs_available, deletion: a.deletion });
       updateHeader(); return a;
     } catch (e) { if (e.status === 401) setSession(null); return null; }
   }
@@ -88,6 +88,86 @@
   window.addEventListener("order:placed", () => { if (window.PC_AUTH) loadAccount(); });
 
   const statusLabel = { pending: "Received", confirmed: "Confirmed", packed: "Packed", shipped: "Shipped", delivered: "Delivered", cancelled: "Cancelled", returned: "Returned" };
+  const STEPS = ["pending", "confirmed", "packed", "shipped", "delivered"];
+  const DASH_TABS = [["orders", "Orders"], ["wishlist", "Wishlist"], ["addresses", "Addresses"], ["profile", "Profile"], ["settings", "Settings"], ["support", "Support"]];
+  let dash = "orders";
+  const fmtDate = d => { const x = new Date(d); return isNaN(x) ? "" : x.toLocaleDateString("en-PK", { day: "numeric", month: "short", year: "numeric" }); };
+  const uniqItems = o => { const seen = {}; return (o.items || []).filter(i => !seen[i.product_id] && (seen[i.product_id] = 1)); };
+
+  function trackHTML(o) {
+    const sh = (o.shipments || [])[0];
+    if (o.status === "cancelled" || o.status === "returned") return `<p class="fine">This order was ${esc((statusLabel[o.status] || o.status).toLowerCase())}. Message us if you have questions.</p>`;
+    const at = Math.max(0, STEPS.indexOf(o.status));
+    return `<ol class="steps">${STEPS.map((s, i) => `<li class="${i < at ? "done" : i === at ? "now" : ""}">${esc(statusLabel[s])}</li>`).join("")}</ol>
+      ${sh && (sh.courier || sh.tracking_number) ? `<p class="fine">Courier: ${esc(sh.courier || "—")}${sh.tracking_number ? " · Tracking no. " + esc(sh.tracking_number) : ""}</p>` : '<p class="fine">Courier details will appear here once your order is shipped.</p>'}`;
+  }
+  function ordersHTML(orders) {
+    if (!orders.length) return '<p class="fine">No orders yet. When you order while logged in, it appears here.</p>';
+    return `<div class="olist">${orders.map(o => `<article class="ocard"><div class="ohead"><div><strong>${esc(o.order_number)}</strong><span class="fine">${esc(fmtDate(o.created_at))}</span></div>
+      <div class="end"><span class="tag${o.status === "delivered" ? " in" : ""}">${esc(statusLabel[o.status] || o.status)}</span><span class="price">${money(o.total)}</span></div></div>
+      <ul class="oitems">${(o.items || []).map(i => `<li>${esc(i.product_name)} × ${Number(i.quantity)}</li>`).join("")}</ul>
+      <details class="otrack"><summary>Track this order</summary>${trackHTML(o)}</details>
+      <div class="btnrow"><button class="btn ghost" data-reorder="${esc(o.order_number)}">Order again</button><button class="btn ghost" data-invoice="${esc(o.order_number)}">Invoice</button>${o.status === "delivered" ? `<button class="btn ghost" data-review="${esc(o.order_number)}">Write a review</button>` : ""}</div></article>`).join("")}</div>`;
+  }
+  function wishListHTML() {
+    const items = wish().map(byId).filter(Boolean);
+    return items.length ? `<div id="wishList" class="olist">${items.map(p => `<div class="orow"><a class="thumb" href="product.html?id=${esc(p.id)}"><img src="${esc(p.image)}" alt=""></a>
+      <div><strong>${esc(p.name)}</strong><span class="price">${money(p.price)}</span> ${availHTML(p)}</div>
+      <div class="end"><button class="btn" data-add="${esc(p.id)}" ${p.stock === 0 ? "disabled" : ""}>Add to cart</button><button class="link" data-wish="${esc(p.id)}">Remove</button></div></div>`).join("")}</div>`
+      : '<div id="wishList"><p class="fine">Your wishlist is empty. Tap ♡ on any product to save it here.</p></div>';
+  }
+  function addressesHTML(addr) {
+    return `${addr.map(a => `<div class="orow"><div><strong>${esc(a.label || "Address")}${a.is_default ? ' <span class="tag in">Default</span>' : ""}</strong><span class="fine">${esc(a.line1)}, ${esc(a.city)}${a.province ? ", " + esc(a.province) : ""}${a.postal_code ? " " + esc(a.postal_code) : ""}</span></div>
+      <div class="end">${a.is_default ? "" : `<button class="link" data-defaddr="${esc(a.id)}">Make default</button>`}<button class="link" data-deladdr="${esc(a.id)}">Remove</button></div></div>`).join("") || '<p class="fine">No saved address yet.</p>'}
+      <h4>Add an address</h4>
+      <form id="addrForm" class="form" novalidate><label>Label (optional)<input name="label" maxlength="40" placeholder="Home, Office"></label>
+      <label>Full address<input name="line1" maxlength="200" placeholder="House, street, area" required></label>
+      <div class="two"><label>City<input name="city" maxlength="80" required></label><label>Province<input name="province" maxlength="80"></label></div>
+      <label>Postal code (optional)<input name="postal_code" maxlength="12"></label>
+      <label class="opt"><input type="checkbox" name="is_default"> Use as my default address</label>
+      <p class="err" role="alert"></p><button class="btn ghost" type="submit">Save address</button></form>`;
+  }
+  function profileHTML(A, p) {
+    return `<form id="editProfileForm" class="form" novalidate><label>Full name<input name="name" required maxlength="100" value="${esc(p.name || "")}" autocomplete="name"></label>
+      <label>Phone (WhatsApp)<input name="phone" required maxlength="20" inputmode="tel" value="${esc(p.phone || "")}" autocomplete="tel"></label>
+      <label>Email<input value="${esc(p.email || A.email || "")}" disabled></label>
+      <p class="fine">To change your email address, message us on WhatsApp.</p>
+      <p class="err" role="alert"></p><button class="btn" type="submit">Save profile</button></form>
+      <h4>Change password</h4>
+      <form id="pwForm" class="form" novalidate><label>Current password<input name="current" type="password" required maxlength="72" autocomplete="current-password"></label>
+      <label>New password<input name="next" type="password" required minlength="8" maxlength="72" autocomplete="new-password"></label>
+      <p class="fine">At least 8 characters, with letters and numbers.</p>
+      <p class="err" role="alert"></p><button class="btn ghost" type="submit">Change password</button></form>
+      <div class="row" style="margin-top:.6rem"><button class="link" data-logout>Log out</button></div>`;
+  }
+  function settingsHTML(A) {
+    const P = A.prefs || {}, chk = k => P[k] ? "checked" : "";
+    if (A.prefs_available === false) return '<p class="fine">Settings are not available right now. Please try again later.</p>';
+    const del = A.deletion && A.deletion.status === "pending" ? A.deletion : null;
+    return `<form id="prefsForm" class="form" novalidate>
+      <h4>Notifications</h4>
+      <label class="opt"><input type="checkbox" name="notify_order_updates" ${chk("notify_order_updates")}> Updates about my orders</label>
+      <label class="opt"><input type="checkbox" name="notify_whatsapp" ${chk("notify_whatsapp")}> Contact me on WhatsApp</label>
+      <label class="opt"><input type="checkbox" name="notify_email" ${chk("notify_email")}> Contact me by email</label>
+      <label class="opt"><input type="checkbox" name="notify_promotions" ${chk("notify_promotions")}> Offers and new products</label>
+      <h4>Privacy</h4>
+      <label class="opt"><input type="checkbox" name="marketing_consent" ${chk("marketing_consent")}> I agree to receive marketing messages</label>
+      <label class="opt"><input type="checkbox" name="anonymous_reviews" ${chk("anonymous_reviews")}> Hide my name on my reviews (shown as “Verified customer”)</label>
+      <p class="err" role="alert"></p><button class="btn" type="submit">Save settings</button></form>
+      <h4>My data</h4>
+      <p class="fine">Download a copy of the information we keep about your account.</p>
+      <button class="btn ghost" data-export>Download my data</button>
+      <h4>Delete my account</h4>
+      ${del ? `<p class="note">Your deletion request was received${fmtDate(del.requested_at) ? " on " + esc(fmtDate(del.requested_at)) : ""}. Our team will review it and contact you.</p><button class="link" data-cancel-del>Cancel my request</button>`
+        : `<p class="fine">Send a request to delete your account. We keep order records we must legally keep, and remove the rest of your personal details.</p>
+      <form id="delForm" class="form" novalidate><label>Reason (optional)<textarea name="reason" rows="2" maxlength="500"></textarea></label>
+      <p class="err" role="alert"></p><button class="btn ghost" type="submit">Request account deletion</button></form>`}`;
+  }
+  function supportHTML(A) {
+    return `<p>Need help with an order or a product? We reply on WhatsApp and to messages sent through the contact form.</p>
+      <div class="btnrow"><button class="btn" data-supportform>Send us a message</button><a class="btn ghost" target="_blank" rel="noopener" href="${wa("Hello PSORI CURE, I need help with my account" + ((A.orders || [])[0] ? " (latest order " + A.orders[0].order_number + ")" : "") + ".")}">WhatsApp</a></div>`;
+  }
+
   function accountView(tab, note) {
     const A = window.PC_AUTH;
     if (!A) {
@@ -115,54 +195,183 @@
         <button class="link" data-logout>Log out</button>`);
       return;
     }
-    const p = A.profile || {}, orders = A.orders || [], addr = A.addresses || [];
+    if (DASH_TABS.some(t => t[0] === tab)) dash = tab;
+    const p = A.profile || {};
+    const body = { orders: () => ordersHTML(A.orders || []), wishlist: wishListHTML, addresses: () => addressesHTML(A.addresses || []),
+      profile: () => profileHTML(A, p), settings: () => settingsHTML(A), support: () => supportHTML(A) }[dash]();
     openModal(`<h3 id="mTitle">Hello, ${esc((p.name || "").split(" ")[0] || "there")}</h3>
-      ${note ? `<p class="note">${esc(note)}</p>` : ""}
-      <p class="fine">${esc(p.email || A.email || "")} · ${esc(p.phone || "")}</p>
-      <h4>My orders</h4>
-      ${orders.length ? `<div class="olist">${orders.map(o => `<div class="orow"><div><strong>${esc(o.order_number)}</strong><span class="fine">${new Date(o.created_at).toLocaleDateString("en-PK")} · ${(o.items || []).map(i => esc(i.product_name) + " × " + i.quantity).join(", ")}</span></div>
-        <div class="end"><span class="tag">${esc(statusLabel[o.status] || o.status)}</span><span class="price">${money(o.total)}</span></div></div>`).join("")}</div>` : '<p class="fine">No orders yet.</p>'}
-      <h4>Saved addresses</h4>
-      ${addr.map(a => `<div class="orow"><span>${esc(a.line1)}, ${esc(a.city)}${a.is_default ? ' <span class="tag">Default</span>' : ""}</span><button class="link" data-deladdr="${esc(a.id)}">Remove</button></div>`).join("") || '<p class="fine">No saved address yet.</p>'}
-      <form id="addrForm" class="form" novalidate><div class="two"><label>Address<input name="line1" maxlength="200" placeholder="House, street, area"></label><label>City<input name="city" maxlength="80"></label></div>
-      <p class="err" id="addrErr" role="alert"></p><button class="btn ghost" type="submit">Save address</button></form>
-      <div class="row" style="justify-content:space-between;margin-top:1rem"><button class="btn ghost" data-showwish>My wishlist</button><button class="link" data-logout>Log out</button></div>`);
+      ${note ? `<p class="note" role="status">${esc(note)}</p>` : ""}
+      <p class="fine">${esc(p.email || A.email || "")} · ${esc(p.phone || "")} ${A.verified ? '<span class="tag in">Email verified</span>' : '<span class="tag out">Email not verified</span> <button class="link" data-resend>Send verification email</button>'}</p>
+      <div class="tabs dtabs" role="tablist">${DASH_TABS.map(([k, l]) => `<button role="tab" aria-selected="${dash === k}" class="${dash === k ? "on" : ""}" data-dtab="${k}">${l}</button>`).join("")}</div>
+      <div class="dbody">${body}</div>`);
+    modalKind = "dash";
   }
+
+  // Set a new password after the customer opens the link in the reset email
+  function newPasswordView(note) {
+    openModal(`<h3 id="mTitle">Choose a new password</h3>${note ? `<p class="note">${esc(note)}</p>` : ""}
+      <form id="newPwForm" class="form" novalidate><label>New password<input name="next" type="password" required minlength="8" maxlength="72" autocomplete="new-password"></label>
+      <label>Repeat new password<input name="again" type="password" required minlength="8" maxlength="72" autocomplete="new-password"></label>
+      <p class="fine">At least 8 characters, with letters and numbers.</p>
+      <p class="err" role="alert"></p><button class="btn" type="submit">Save new password</button></form>`);
+  }
+
+  function reviewView(num) {
+    const o = ((window.PC_AUTH || {}).orders || []).find(x => x.order_number === num); if (!o) return;
+    openModal(`<h3 id="mTitle">Write a review</h3><p class="fine">Order ${esc(num)}. Your review is shown after our team checks it.</p>
+      <form id="reviewForm" class="form" novalidate>
+      <label>Product<select name="product_id">${uniqItems(o).map(i => `<option value="${esc(i.product_id)}">${esc(i.product_name)}</option>`).join("")}</select></label>
+      <label>Rating<select name="rating">${[5, 4, 3, 2, 1].map(n => `<option value="${n}">${"★".repeat(n)}${"☆".repeat(5 - n)} (${n} of 5)</option>`).join("")}</select></label>
+      <label>Title (optional)<input name="title" maxlength="120"></label>
+      <label>Your review<textarea name="body" rows="4" maxlength="2000" required></textarea></label>
+      <p class="err" role="alert"></p><button class="btn" type="submit">Submit review</button></form>
+      <button class="link" data-dtab="orders">&larr; Back to my account</button>`);
+  }
+
+  // Printable invoice (opens in a new tab: use Print, then “Save as PDF”)
+  function openInvoice(num) {
+    const A = window.PC_AUTH || {}, p = A.profile || {}, o = (A.orders || []).find(x => x.order_number === num); if (!o) return;
+    const row = i => `<tr><td>${esc(i.product_name)}</td><td class="r">${Number(i.quantity)}</td><td class="r">${money(i.unit_price)}</td><td class="r">${money(i.line_total)}</td></tr>`;
+    const addr = [o.ship_line1, o.ship_city, o.ship_province, o.ship_postal].filter(Boolean).map(esc).join(", ");
+    const line = (l, v) => `<tr><td colspan="3" class="r">${l}</td><td class="r">${v}</td></tr>`;
+    const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Invoice ${esc(num)} | PSORI CURE</title>
+<style>body{font:15px/1.5 Arial,Helvetica,sans-serif;color:#111;margin:0;padding:32px;max-width:760px;margin-inline:auto}h1{font:600 28px Georgia,serif;margin:0;letter-spacing:.04em}
+.bar{height:3px;background:#c9a43a;margin:12px 0 22px}.top{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}.muted{color:#555}
+table{width:100%;border-collapse:collapse;margin-top:20px}th,td{padding:9px 6px;border-bottom:1px solid #ddd;text-align:left}th{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:#555}.r{text-align:right}
+.tot td{font-weight:700;border-bottom:0;font-size:16px}.foot{margin-top:28px;font-size:12px;color:#555}button{margin-top:24px;padding:10px 18px;background:#111;color:#e0bf55;border:0;border-radius:3px;font:inherit;cursor:pointer}
+@media print{button{display:none}body{padding:0}}</style></head><body>
+<div class="top"><div><h1>PSORI CURE</h1><div class="muted">Care for psoriasis-prone skin</div></div><div style="text-align:right"><strong>INVOICE</strong><br>${esc(num)}<br><span class="muted">${esc(fmtDate(o.created_at))}</span></div></div><div class="bar"></div>
+<div class="top"><div><strong>Billed to</strong><br>${esc(o.ship_name || p.name || "")}<br>${esc(o.ship_phone || p.phone || "")}<br>${esc(p.email || A.email || "")}</div>
+<div><strong>Delivery address</strong><br>${addr || '<span class="muted">As given when ordering</span>'}</div>
+<div><strong>Payment</strong><br>${o.payment_status === "paid" ? "Paid" : "Cash on delivery"}<br><span class="muted">Status: ${esc(statusLabel[o.status] || o.status)}</span></div></div>
+<table><thead><tr><th>Product</th><th class="r">Qty</th><th class="r">Price</th><th class="r">Amount</th></tr></thead><tbody>${(o.items || []).map(row).join("")}
+${line("Subtotal", money(o.subtotal))}${Number(o.discount_total) ? line("Discount", "− " + money(o.discount_total)) : ""}${line("Delivery", Number(o.shipping_fee) ? money(o.shipping_fee) : "Free")}
+<tr class="tot"><td colspan="3" class="r">Total</td><td class="r">${money(o.total)}</td></tr></tbody></table>
+<p class="foot">Thank you for shopping with PSORI CURE. Our products are skincare, not a medical treatment. This is a receipt for your order.</p>
+<button onclick="window.print()">Print or save as PDF</button></body></html>`;
+    const url = URL.createObjectURL(new Blob([html], { type: "text/html" }));
+    const w = window.open(url, "_blank");
+    if (!w) toast("Please allow pop-ups to see your invoice.");
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }
+
+  function reorder(num) {
+    const o = ((window.PC_AUTH || {}).orders || []).find(x => x.order_number === num); if (!o) return;
+    let added = 0, skipped = 0;
+    for (const i of o.items || []) { const p = byId(i.product_id); if (p && p.stock !== 0) added += addToCart(p, Number(i.quantity)) ? 1 : 0; else skipped++; }
+    closeModal();
+    if (added) { openCart(true); toast(skipped ? "Added to your cart. Some products are not available now." : "The products from this order are in your cart."); }
+    else toast("These products are not available right now.");
+  }
+
+  function exportData() {
+    const A = window.PC_AUTH || {};
+    const data = { exported_at: new Date().toISOString(), account: { email: (A.profile || {}).email || A.email, name: (A.profile || {}).name, phone: (A.profile || {}).phone },
+      addresses: A.addresses || [], orders: A.orders || [], wishlist: wish(), settings: A.prefs || {} };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+    const a = Object.assign(document.createElement("a"), { href: url, download: "psori-cure-my-data.json" });
+    a.addEventListener("click", ev => ev.stopPropagation()); // keep the page-fade link handler from hijacking the download
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+  }
+
+  function goSupport() {
+    closeModal();
+    const f = $("#contactForm"); if (!f) { location.href = "index.html#contact"; return; }
+    const p = (window.PC_AUTH || {}).profile || {};
+    [["name", p.name], ["phone", p.phone], ["email", p.email]].forEach(([k, v]) => { const el = f.elements[k]; if (el && v && !el.value) el.value = v; });
+    f.scrollIntoView({ behavior: "smooth", block: "center" }); if (f.elements.message) f.elements.message.focus({ preventScroll: true });
+  }
+
   document.addEventListener("click", async e => {
-    const t = e.target.closest("[data-acct],[data-logout],[data-deladdr],[data-showwish],#acctOpen,#wishOpen");
+    const t = e.target.closest("[data-acct],[data-logout],[data-deladdr],[data-showwish],[data-dtab],[data-resend],[data-defaddr],[data-reorder],[data-invoice],[data-review],[data-export],[data-cancel-del],[data-supportform],#acctOpen,#wishOpen");
     if (!t) return;
     if (t.id === "acctOpen") { if (window.PC_AUTH) await loadAccount(); accountView(); }
     if (t.id === "wishOpen" || "showwish" in t.dataset) wishView();
     if (t.dataset.acct) accountView(t.dataset.acct);
+    if (t.dataset.dtab) accountView(t.dataset.dtab);
     if ("logout" in t.dataset) { try { await api("auth", { action: "logout" }); } catch (x) {} setSession(null); store.set(K.wish, []); updateHearts(); closeModal(); toast("You have logged out."); }
-    if (t.dataset.deladdr) { try { await ensureToken(); await api("account", { action: "address.delete", id: t.dataset.deladdr }); await loadAccount(); accountView(); } catch (x) { toast(x.message); } }
+    if (t.dataset.deladdr) { try { await ensureToken(); await api("account", { action: "address.delete", id: t.dataset.deladdr }); await loadAccount(); accountView("addresses", "Address removed."); } catch (x) { toast(x.message); } }
+    if (t.dataset.defaddr) { try { await ensureToken(); await api("account", { action: "address.default", id: t.dataset.defaddr }); await loadAccount(); accountView("addresses", "Default address updated."); } catch (x) { toast(x.message); } }
+    if ("resend" in t.dataset) { try { const A = window.PC_AUTH || {}; const r = await api("auth", { action: "resend", email: (A.profile || {}).email || A.email }); toast(r.message); } catch (x) { toast(x.message); } }
+    if (t.dataset.reorder) reorder(t.dataset.reorder);
+    if (t.dataset.invoice) openInvoice(t.dataset.invoice);
+    if (t.dataset.review) reviewView(t.dataset.review);
+    if ("export" in t.dataset) exportData();
+    if ("supportform" in t.dataset) goSupport();
+    if ("cancelDel" in t.dataset) { try { await ensureToken(); await api("account", { action: "account.delete_cancel" }); await loadAccount(); accountView("settings", "Your deletion request was cancelled."); } catch (x) { toast(x.message); } }
   });
+
+  const forms = {
+    async authForm(f, v) {
+      const mode = f.dataset.mode;
+      if (mode === "reset") { const r = await api("auth", { action: "reset", email: v("email") }); return accountView("login", r.message); }
+      let r;
+      if (mode === "signup") {
+        r = await api("auth", { action: "signup", email: v("email"), password: v("password"), name: v("name"), phone: v("phone") });
+        if (r.needs_confirmation) return accountView("login", r.message);
+      } else r = await api("auth", { action: "login", email: v("email"), password: v("password") });
+      setSession(r);
+      await mergeAfterLogin();
+      accountView("orders", r.profile_warning || (window.PC_AUTH && window.PC_AUTH.needs_profile ? "Please add your name and phone number." : "You are logged in."));
+    },
+    async profileForm(f, v) {
+      await ensureToken(); await api("account", { action: "profile.save", name: v("name"), phone: v("phone") });
+      await mergeAfterLogin(); accountView("orders", "Profile saved.");
+    },
+    async editProfileForm(f, v) {
+      await ensureToken(); await api("account", { action: "profile.update", name: v("name"), phone: v("phone") });
+      await loadAccount(); accountView("profile", "Profile updated.");
+    },
+    async pwForm(f, v) {
+      if (v("next") === v("current")) throw new Error("Please choose a password that is different from your current one.");
+      await ensureToken(); const r = await api("auth", { action: "password", current_password: v("current"), new_password: v("next") });
+      accountView("profile", r.message);
+    },
+    async newPwForm(f, v) {
+      if (v("next") !== v("again")) throw new Error("The two passwords do not match.");
+      await ensureToken(); await api("auth", { action: "password", recovery: true, new_password: v("next") });
+      await mergeAfterLogin(); accountView("orders", "Your password has been changed. You are logged in.");
+    },
+    async addrForm(f, v) {
+      await ensureToken();
+      await api("account", { action: "address.add", label: v("label"), line1: v("line1"), city: v("city"), province: v("province"), postal_code: v("postal_code"), is_default: !!(f.elements.is_default && f.elements.is_default.checked) });
+      await loadAccount(); accountView("addresses", "Address saved.");
+    },
+    async prefsForm(f) {
+      const body = { action: "prefs.save" }; ["notify_order_updates", "notify_whatsapp", "notify_email", "notify_promotions", "marketing_consent", "anonymous_reviews"].forEach(k => { body[k] = !!f.elements[k].checked; });
+      await ensureToken(); await api("account", body); await loadAccount(); accountView("settings", "Settings saved.");
+    },
+    async delForm(f, v) {
+      if (!confirm("Send a request to delete your account?")) return;
+      await ensureToken(); const r = await api("account", { action: "account.delete_request", reason: v("reason") });
+      await loadAccount(); accountView("settings", r.message);
+    },
+    async reviewForm(f, v) {
+      if (v("body").length < 5) throw new Error("Please write a few words about the product.");
+      await ensureToken(); const r = await api("reviews", { product_id: v("product_id"), rating: Number(v("rating")), title: v("title"), body: v("body") });
+      accountView("orders", r.message || "Thank you! Your review will appear after our team checks it.");
+    }
+  };
   document.addEventListener("submit", async e => {
-    const f = e.target; if (!["authForm", "profileForm", "addrForm"].includes(f.id)) return;
+    const f = e.target, h = forms[f.id]; if (!h) return;
     e.preventDefault();
     const v = k => ((new FormData(f)).get(k) || "").toString().trim(), err = f.querySelector(".err"), btn = f.querySelector("[type=submit]");
-    err.textContent = ""; btn.disabled = true;
-    try {
-      if (f.id === "authForm") {
-        const mode = f.dataset.mode;
-        if (mode === "reset") { const r = await api("auth", { action: "reset", email: v("email") }); return accountView("login", r.message); }
-        if (mode === "signup") {
-          const r = await api("auth", { action: "signup", email: v("email"), password: v("password"), name: v("name"), phone: v("phone") });
-          if (r.needs_confirmation) return accountView("login", r.message);
-          setSession(r); var warning = r.profile_warning;
-        } else { const r = await api("auth", { action: "login", email: v("email"), password: v("password") }); setSession(r); warning = r.profile_warning; }
-        await mergeAfterLogin();
-        accountView(undefined, warning || (window.PC_AUTH && window.PC_AUTH.needs_profile ? "Please add your name and phone number." : "You are logged in."));
-      } else if (f.id === "profileForm") {
-        await ensureToken(); await api("account", { action: "profile.save", name: v("name"), phone: v("phone") });
-        await mergeAfterLogin(); accountView(undefined, "Profile saved.");
-      } else {
-        await ensureToken(); await api("account", { action: "address.add", line1: v("line1"), city: v("city") });
-        await loadAccount(); accountView(undefined, "Address saved.");
-      }
-    } catch (x) { err.textContent = x.message; }
-    btn.disabled = false;
+    if (err) err.textContent = ""; if (btn) btn.disabled = true;
+    try { await h(f, v); }
+    catch (x) { if (err && document.body.contains(err)) err.textContent = x.message; else toast(x.message); }
+    if (btn && document.body.contains(btn)) btn.disabled = false;
   });
+
+  // Links from emails (confirm email, reset password) bring the login in the address after "#".
+  function captureAuthLink() {
+    if (!/[#&](access_token|error_code|error)=/.test(location.hash)) return null;
+    const p = new URLSearchParams(location.hash.replace(/^#/, ""));
+    history.replaceState(null, "", location.pathname + location.search);
+    if (p.get("error") || p.get("error_code")) return { error: /expired|invalid/i.test(p.get("error_description") || p.get("error_code") || "") ? "This link has expired or was already used. Please request a new one." : "This link could not be used. Please try again." };
+    if (!p.get("access_token")) return null;
+    setSession({ access_token: p.get("access_token"), refresh_token: p.get("refresh_token") || "", expires_in: p.get("expires_in"), user: {} });
+    return { type: p.get("type") || "" };
+  }
 
   // ================= Wishlist =================
   const wish = () => store.get(K.wish, []).filter(id => typeof id === "string");
@@ -176,14 +385,10 @@
     store.set(K.wish, on ? w.filter(x => x !== id) : [id, ...w].slice(0, 50));
     updateHearts(); toast(p ? p.name + (on ? " removed from" : " saved to") + " your wishlist" : "Wishlist updated");
     if (window.PC_AUTH && window.PC_AUTH.profile && await ensureToken()) { try { await api("account", { action: on ? "wishlist.remove" : "wishlist.add", product_id: id }); } catch (e) {} }
-    if (!modal.hidden && $("#wishList")) wishView();
+    if (!modal.hidden && $("#wishList")) { if (modalKind === "dash") accountView(); else wishView(); }
   }
   function wishView() {
-    const items = wish().map(byId).filter(Boolean);
-    openModal(`<h3 id="mTitle">My wishlist</h3>${items.length ? `<div id="wishList" class="olist">${items.map(p => `<div class="orow"><a class="thumb" href="product.html?id=${esc(p.id)}"><img src="${esc(p.image)}" alt=""></a>
-      <div><strong>${esc(p.name)}</strong><span class="price">${money(p.price)}</span> ${availHTML(p)}</div>
-      <div class="end"><button class="btn" data-add="${esc(p.id)}" ${p.stock === 0 ? "disabled" : ""}>Add to cart</button><button class="link" data-wish="${esc(p.id)}">Remove</button></div></div>`).join("")}</div>`
-      : '<div id="wishList"><p class="fine">Your wishlist is empty. Tap ♡ on any product to save it here.</p></div>'}
+    openModal(`<h3 id="mTitle">My wishlist</h3>${wishListHTML()}
       ${window.PC_AUTH ? "" : '<p class="fine">Log in to keep your wishlist on all your devices.</p>'}`);
   }
 
@@ -360,7 +565,14 @@
 
   // ================= Start =================
   window.Shop = { render, renderRecent, renderBundles, addRecent, updateHearts, updateCompare, bundlesReady, openModal, closeModal };
+  const emailLink = captureAuthLink();
   updateHeader(); updateHearts();
-  productsReady.then(() => { renderRecent(); updateCompare(); if (session) mergeAfterLogin(); });
+  productsReady.then(async () => {
+    renderRecent(); updateCompare();
+    if (emailLink && emailLink.error) return accountView("login", emailLink.error);
+    if (emailLink && emailLink.type === "recovery") { await loadAccount(); return newPasswordView(); }
+    if (session) await mergeAfterLogin();
+    if (emailLink) accountView("orders", "Your email is confirmed. You are logged in.");
+  });
   bundlesReady.then(() => { if ($("#bundleBox") && !document.body.classList.contains("pp")) renderBundles(); });
 })();
