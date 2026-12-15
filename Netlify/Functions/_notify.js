@@ -81,6 +81,8 @@ async function deliver(to, name, mail) {
   finally { clearTimeout(timer); }
 }
 
+const WA_KIND = { order_placed: "order_placed", shipped: "shipped", delivered: "delivered" };
+
 // Sends one email and records the result. Never throws: a mail problem must not break an order.
 async function send(kind, orderNumber, event, extra) {
   let result = { status: "skipped", detail: "Unknown order" }, to = "";
@@ -95,6 +97,8 @@ async function send(kind, orderNumber, event, extra) {
     }
     await sb("/rest/v1/order_notifications", { method: "POST", body: { order_number: orderNumber, channel: "email", kind, recipient: to || null, status: result.status, detail: result.detail } });
   } catch (e) { console.error("Notification error:", e.message); result = { status: "failed", detail: "Unexpected error" }; }
+  // WhatsApp (only does anything when the API is connected, tested and switched on; otherwise it just logs "skipped")
+  try { const wk = WA_KIND[kind]; if (wk) await require("./_whatsapp").notifyOrder(wk, orderNumber); } catch (e) { console.error("WhatsApp hook error:", e.message); }
   return { kind, ...result };
 }
 
