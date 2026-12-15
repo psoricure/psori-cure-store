@@ -477,9 +477,29 @@ ${line("Subtotal", money(o.subtotal))}${Number(o.discount_total) ? line("Discoun
     if (state.stock && p.stock === 0) return false;
     if (state.q) {
       const hay = norm([p.name, p.category, p.description, (p.ingredients || []).join(" "), p.howTo].join(" "));
-      return norm(state.q).split(/\s+/).filter(Boolean).every(w => hay.includes(w));
+      if (norm(state.q).split(/\s+/).filter(Boolean).every(w => hay.includes(w))) return true;
+      return wordIds(state.q).includes(p.id); // the same need in Urdu, Roman Urdu, Chinese and other languages
     }
     return true;
+  }
+  // Words for each need in other languages, so the search box understands more than English.
+  // tok = whole words, sub = text that may be part of a longer word (also used for languages written without spaces).
+  const WORDS = [
+    { ids: ["soaking-solution", "psoriolio"], tok: ["kharish", "khujli", "kharash", "خارش", "کھجلی", "prurito", "picazón", "picazon", "comezón", "comezon", "juckreiz", "kaşıntı", "kasinti", "حكة", "зуд", "démangeaison", "demangeaison"], sub: ["itch", "痒", "prurit", "picaz", "juck"] },
+    { ids: ["psoriolio"], tok: ["baal", "balon", "بال", "سر", "capelli", "cuero", "cheveux", "haare", "kopfhaut", "saç", "شعر", "волосы", "волос"], sub: ["scalp", "hair", "dandruff", "头皮", "头发", "头屑", "cuoio", "chevelu", "فروة"] },
+    { ids: ["psoriolio", "naval-oil", "soaking-solution"], tok: ["khushk", "khushki", "خشک", "خشکی", "secca", "seca", "sèche", "seche", "trocken", "kuru", "جاف", "сухая", "сухой", "сухость"], sub: ["dry", "干燥", "皮肤干", "粗糙"] },
+    { ids: ["soaking-solution"], tok: ["nahana", "nahane", "nahan", "نہانا", "نہانے", "باتھ", "غسل", "bagno", "baño", "bano", "bain", "banyo", "حمام", "ванна", "ванны", "купание"], sub: ["bath", "soak", "洗澡", "泡澡", "沐浴", "浸泡"] },
+    { ids: ["fullers-earth"], tok: ["chehra", "chehre", "daane", "dane", "چہرہ", "چہرے", "دانے", "ملتانی", "مٹی", "ماسک", "viso", "maschera", "cara", "máscara", "mascara", "visage", "masque", "gesicht", "maske", "yüz", "وجه", "قناع", "лицо", "маска"], sub: ["face", "acne", "pimple", "mask", "multani", "脸", "面部", "面膜", "痘", "粉刺"] },
+    { ids: ["naval-oil"], tok: ["naaf", "nabhi", "ناف", "ombelico", "ombligo", "nombril", "nabel", "göbek", "gobek", "سرة", "пупок"], sub: ["navel", "naval", "肚脐"] },
+    { ids: ["naval-oil", "psoriolio"], tok: ["tel", "تیل", "olio", "aceite", "huile", "yağ", "زيت", "масло"], sub: ["oil", "油"] },
+    { ids: ["psoriolio", "soaking-solution"], tok: ["jild", "جلد", "badan", "بدن", "corpo", "cuerpo", "corps", "körper", "vücut", "جسم", "тело"], sub: ["body", "身体", "全身", "皮肤"] }
+  ];
+  let wordQ = "", wordCache = [];
+  function wordIds(q) {
+    if (q === wordQ) return wordCache;
+    const t = norm(q), tokens = t.split(/[\s,.;:!?()"'،؟]+/).filter(Boolean), out = [];
+    WORDS.forEach(w => { if (w.tok.some(x => tokens.includes(x)) || w.sub.some(x => t.includes(x))) w.ids.forEach(id => { if (!out.includes(id)) out.push(id); }); });
+    wordQ = q; wordCache = out; return out;
   }
   const sorters = { featured: () => 0, "price-asc": (a, b) => a.price - b.price, "price-desc": (a, b) => b.price - a.price,
     name: (a, b) => a.name.localeCompare(b.name), stock: (a, b) => (a.stock === 0) - (b.stock === 0) };
@@ -510,6 +530,7 @@ ${line("Subtotal", money(o.subtotal))}${Number(o.discount_total) ? line("Discoun
     render();
   }
   const bind = (sel, ev, fn) => { const el = $(sel); if (el) el.addEventListener(ev, fn); };
+  { const q = $("#q"); if (q) q.placeholder = "Search, e.g. itchy scalp, bath, خارش, kharish, 痒"; }
   bind("#q", "input", e => { state.q = e.target.value.trim(); state.ai = null; render(); });
   bind("#q", "keydown", e => { if (e.key === "Enter") { e.preventDefault(); smartSearch(); } });
   bind("#fCat", "change", e => { state.category = e.target.value; state.ai = null; render(); });

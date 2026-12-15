@@ -5,6 +5,10 @@
 
   var L = {
     en: {
+      howru: "I'm doing well, thank you! How can I help you with our skincare products today?",
+      who: "I'm the PSORI CURE shop assistant. I can help with products, prices, delivery and your order.",
+      bye: "Thank you for visiting PSORI CURE. Take care!",
+      okay: "Great! Anything else I can help with?",
       hello: "Hello! 👋 I'm the PSORI CURE assistant. Ask me about our products, prices, delivery or your order. You can write in any language, such as English, Urdu, Chinese, Arabic, Italian, Turkish or Russian.",
       thanks: "You're welcome! Anything else I can help with?",
       doctor: "I'm sorry you're dealing with that. Our products are skincare, not medicine. For bleeding, infection, fever, pain, a fast-spreading rash, or for a baby or child, please see a doctor or dermatologist.",
@@ -25,6 +29,10 @@
       chips: ["Itchy skin", "Prices", "Delivery", "Track order"], waText: "Hello PSORI CURE, I have a question about your products."
     },
     ur: {
+      howru: "میں ٹھیک ہوں، شکریہ! آج میں آپ کی اسکن کیئر مصنوعات کے بارے میں کیسے مدد کر سکتا ہوں؟",
+      who: "میں PSORI CURE کا شاپ اسسٹنٹ ہوں۔ میں مصنوعات، قیمتوں، ڈیلیوری اور آپ کے آرڈر میں مدد کر سکتا ہوں۔",
+      bye: "PSORI CURE آنے کا شکریہ۔ اپنا خیال رکھیں!",
+      okay: "ٹھیک ہے! کیا میں کوئی اور مدد کر سکتا ہوں؟",
       hello: "السلام علیکم! 👋 میں PSORI CURE کا اسسٹنٹ ہوں۔ آپ ہماری مصنوعات، قیمتوں، ڈیلیوری یا اپنے آرڈر کے بارے میں پوچھ سکتے ہیں۔ آپ انگلش، اردو، رومن اردو یا چینی (中文) میں لکھ سکتے ہیں۔",
       thanks: "آپ کا شکریہ! کیا میں آپ کی کوئی اور مدد کر سکتا ہوں؟",
       doctor: "آپ کی تکلیف جان کر افسوس ہوا۔ ہماری مصنوعات اسکن کیئر ہیں، دوا نہیں۔ خون بہنے، انفیکشن، بخار، درد، تیزی سے پھیلتے دانوں یا بچے کے لیے براہِ کرم ڈاکٹر یا ڈرمیٹولوجسٹ سے رجوع کریں۔",
@@ -45,6 +53,10 @@
       chips: ["خارش", "قیمتیں", "ڈیلیوری", "آرڈر ٹریک"], waText: "Hello PSORI CURE, I have a question about your products."
     },
     ru: {
+      howru: "Main theek hoon, shukriya! Aaj main aap ki skincare products ke baare mein kaise madad kar sakta hoon?",
+      who: "Main PSORI CURE ka shop assistant hoon. Main products, qeemat, delivery aur aap ke order mein madad kar sakta hoon.",
+      bye: "PSORI CURE aane ka shukriya. Apna khayal rakhein!",
+      okay: "Theek hai! Kya main aur madad kar sakta hoon?",
       hello: "Assalam o Alaikum! 👋 Main PSORI CURE ka assistant hoon. Aap products, qeemat, delivery ya apne order ke baare mein pooch sakte hain. English, Urdu, Roman Urdu ya Chinese (中文) mein likh sakte hain.",
       thanks: "Shukriya! Kya main aur madad kar sakta hoon?",
       doctor: "Aap ki takleef sun kar afsos hua. Hamare products skincare hain, dawa nahi. Khoon behne, infection, bukhar, dard, tezi se phailte daane, ya bachay ke liye baraye meherbani doctor ya dermatologist se rujoo karein.",
@@ -65,6 +77,10 @@
       chips: ["Kharish", "Qeemat", "Delivery", "Order track"], waText: "Hello PSORI CURE, I have a question about your products."
     },
     zh: {
+      howru: "我很好，谢谢！今天有什么护肤产品方面的问题可以帮您吗？",
+      who: "我是 PSORI CURE 的购物助手，可以帮您了解产品、价格、配送和订单。",
+      bye: "感谢光临 PSORI CURE，祝您愉快！",
+      okay: "好的！还有什么可以帮您的吗？",
       hello: "您好！👋 我是 PSORI CURE 的智能助手。您可以咨询产品、价格、配送或订单问题。支持英语、乌尔都语、罗马乌尔都语和中文。",
       thanks: "不客气！还有什么可以帮您的吗？",
       doctor: "很抱歉听到您的情况。我们的产品是护肤品，不是药品。如有出血、感染、发烧、疼痛、皮疹快速扩散，或者是婴儿、儿童使用，请及时就医或咨询皮肤科医生。",
@@ -87,7 +103,7 @@
   };
 
   // ---------- language ----------
-  var RU_STRONG = /(^|\s)(kya|kaise|kaisay|kaisi|hai|hain|hoga|mujhe|mujhay|mjhe|chahiye|chahye|chahiyay|kharish|khujli|baal|qeemat|keemat|kitna|kitni|kitne|nahi|nahin|shukriya|aap|lagana|lagaun|istemal|istamal|nahana|khushk|khushki|jild|chehra|daane|bata|batao|bataiye|assalam|salam|aoa)(\s|$)/;
+  var RU_STRONG = /(^|\s)(kya|kaise|kaisay|kaisi|hai|hain|hoga|mujhe|mujhay|mjhe|chahiye|chahye|chahiyay|kharish|khujli|baal|qeemat|keemat|kitna|kitni|kitne|nahi|nahin|shukriya|aap|lagana|lagaun|istemal|istamal|nahana|khushk|khushki|jild|chehra|daane|bata|batao|bataiye|assalam|salam|aoa|kaun|tum|tumhara|apka|aapka|haal|acha|accha|theek|thik|alvida|hafiz|shukar|bilkul)(\s|$)/;
   var RU_WEAK = /(^|\s)(ho|ka|ki|ke|mein|se|ko|ap|aur|bhi|kab|kahan|dane|dawa)(?=\s|$)/g;
   var RU_WORDS = { test: function (t) { return RU_STRONG.test(t) || (t.match(RU_WEAK) || []).length >= 2; } };
   function detect(t) {
@@ -101,7 +117,7 @@
 
 
   // ---------- other languages: translate -> answer in English -> translate back ----------
-  var ENG = /(^|[^a-z])(the|is|are|does|did|can|could|would|how|what|where|when|why|which|who|my|your|you|we|with|have|has|need|want|please|hi|hello|hey|thanks|thank|ok|okay|help|best|good|buy)([^a-z]|$)/;
+  var ENG = /(^|[^a-z])(the|is|are|does|did|can|could|would|how|what|where|when|why|which|who|my|your|you|we|with|have|has|need|want|please|hi|hello|hey|thanks|thank|ok|okay|help|best|good|buy|bye|goodbye|great|nice|fine|sure|yes|under|below|less|than|cheap|cheaper|budget|about|any|some|tell|show)([^a-z]|$)/;
   var ENG_DOMAIN = /(^|[^a-z])(price|prices|cost|oil|mask|naval|navel|psoriolio|fuller|fullers|soaking|solution|itch|itching|itchy|scalp|dry|skin|face|bath|delivery|shipping|track|stock|cod|cash|product|products|cart|whatsapp)([^a-z]|$)/;
   var URDU_ONLY = /[ٹڈڑںےہھۓ]/;
   function needsMT(raw) {
@@ -179,6 +195,10 @@
   // ---------- intents ----------
   var R = {
     doctor: /bleed|blood|infect|\bpus\b|fever|\bpain|swell|\bbaby|child|infant|toddler|khoon|bukhar|dard|bacha|bachay|bachon|sojan|خون|بخار|درد|بچہ|بچے|بچوں|انفیکشن|سوجن|پیپ|出血|流血|血|感染|发烧|发热|疼|痛|肿|脓|婴儿|宝宝|孩子|儿童|小孩/,
+    howru: /how are you|how r u|how do you do|how.s it going|kaise ho|kaisay ho|kese ho|kaisi ho|aap kaise|ap kaise|kya haal|kia haal|haal chal|کیسے ہو|کیسی ہو|کیسے ہیں|کیا حال|آپ کیسے|你好吗|最近怎么样|过得怎么样/,
+    who: /who are you|what are you|are you a bot|are you real|aap kaun|ap kaun|tum kaun|kaun ho|آپ کون|تم کون|کون ہو|你是谁|你是机器人/,
+    bye: /^(bye|goodbye|see you|take care|allah hafiz|khuda hafiz|khudahafiz|alvida|اللہ حافظ|خدا حافظ|الوداع|再见|拜拜)/,
+    okay: /^(ok|okay|k|theek hai|theek|thik hai|acha|accha|achha|haan|han|ji|ji haan|yes|sure|fine|great|nice|good|ٹھیک ہے|ٹھیک|اچھا|ہاں|جی|好的|好|行|嗯)$/,
     hello: /^(hi|hii|hello|hey|salam|salaam|assalam|assalamualaikum|aoa|السلام|سلام|ہیلو|ہائے|你好|您好|哈喽|嗨|早上好|晚上好)/,
     thanks: /thank|shukriya|shukria|jazak|شکریہ|مہربانی|谢谢|感谢|多谢/,
     track: /track|order status|where is my order|my order|order kahan|parcel|ٹریک|آرڈر کہاں|پارسل|追踪|跟踪|订单状态|我的订单|查询订单|查订单|包裹|物流/,
@@ -221,6 +241,10 @@
     if (!t) return out(S.hello);
     if (lang === "other") return out(L.en.other);
     if (R.doctor.test(t)) return out(S.doctor);
+    if (R.howru.test(t)) return out(S.howru);
+    if (R.who.test(t)) return out(S.who);
+    if (R.bye.test(t)) return out(S.bye);
+    if (R.okay.test(t)) return out(S.okay);
 
     // named product?
     var named = null;
