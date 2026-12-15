@@ -11,6 +11,31 @@ const CUR_LIST = ["PKR", "USD", "EUR", "GBP", "AED", "SAR", "CAD", "AUD"];
 const money = n => { const v = Number(n), r = FXS.rates[FXS.code];
   return FXS.code === "PKR" || !r ? moneyP(v) : FXS.code + " " + (v * r).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+// ===== Order timeline (shared by the Track page and My account) =====
+const PC_STAGES = [["pending", "Order Placed"], ["confirmed", "Order Confirmed"], ["processing", "Processing"], ["shipped", "Shipped"], ["in_transit", "In Transit"], ["out_for_delivery", "Out for Delivery"], ["delivered", "Delivered"]];
+const PC_LABEL = { pending: "Order Placed", confirmed: "Order Confirmed", processing: "Processing", packed: "Processing", shipped: "Shipped", in_transit: "In Transit", out_for_delivery: "Out for Delivery", delivered: "Delivered", cancelled: "Cancelled", returned: "Returned or Refunded" };
+const pcWhen = d => { const x = new Date(d); return isNaN(x) ? "" : x.toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true }); };
+function pcTimeline(o) {
+  const at = {};
+  (o.timeline || o.events || []).forEach(e => { const k = e.status === "packed" ? "processing" : e.status; if (!at[k]) at[k] = e.created_at; });
+  if (!at.pending && o.created_at) at.pending = o.created_at;
+  const cur = o.status === "packed" ? "processing" : o.status, ended = cur === "cancelled" || cur === "returned";
+  let reached = PC_STAGES.findIndex(x => x[0] === cur);
+  if (ended) { reached = 0; PC_STAGES.forEach((x, i) => { if (at[x[0]]) reached = i; }); }
+  const items = PC_STAGES.slice(0, ended ? reached + 1 : PC_STAGES.length).map((x, i) => {
+    const cls = ended || i < reached ? "done" : i === reached ? (cur === "delivered" ? "done" : "now") : "todo";
+    return `<li class="${cls}"><b>${esc(x[1])}</b><small>${at[x[0]] ? esc(pcWhen(at[x[0]])) : cls === "todo" ? "Not yet" : ""}</small></li>`;
+  });
+  if (ended) items.push(`<li class="end"><b>${esc(PC_LABEL[cur])}</b><small>${at[cur] ? esc(pcWhen(at[cur])) : ""}</small></li>`);
+  return `<ol class="tl" aria-label="Order progress">${items.join("")}</ol>`;
+}
+function pcRequestNote(r) {
+  if (!r) return "";
+  const what = r.kind === "cancel" ? "Cancellation request" : "Return request";
+  const st = { pending: "waiting for our team", approved: "approved", refunded: "approved and refunded", rejected: "not approved" }[r.status] || r.status;
+  return `<p class="fine">${what}: ${esc(st)}.</p>`;
+}
+
 const stars = n => "★★★★★".slice(0, n) + "☆☆☆☆☆".slice(0, 5 - n);
 const wa = (text) => "https://wa.me/" + WHATSAPP_NUMBER + "?text=" + encodeURIComponent(text);
 const store = { get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } },
@@ -318,13 +343,19 @@ if (tf) tf.onsubmit = async e => {
   out.className = "result"; out.textContent = "Checking…"; btn.disabled = true;
   try {
     const o = await api("track-order", { order_number: (f.get("order_number") || "").toString().trim(), phone: (f.get("phone") || "").toString().trim() });
-    const label = { pending: "Received", confirmed: "Confirmed", packed: "Packed", shipped: "Shipped", delivered: "Delivered", cancelled: "Cancelled", returned: "Returned" };
+    const pay = o.payment_status === "paid" ? (o.payment_provider ? "Paid online" : "Paid") : o.payment_status === "refunded" ? "Refunded" : o.payment_provider ? "Online payment, awaiting confirmation" : "Cash on delivery";
     out.innerHTML = `<div class="sum"><div><span>Order</span><strong>${esc(o.order_number)}</strong></div>
-      <div><span>Status</span><strong>${esc(label[o.status] || o.status)}</strong></div>
-      <div><span>Payment</span><span>${o.payment_status === "paid" ? "Paid online" : o.payment_provider ? "Online payment, awaiting confirmation" : "Cash on delivery"}</span></div>
+      ${o.created_at ? `<div><span>Order date</span><span>${esc(pcWhen(o.created_at))}</span></div>` : ""}
+      <div><span>Status</span><strong>${esc(PC_LABEL[o.status] || o.status)}</strong></div>
+      <div><span>Payment</span><span>${esc(pay)}</span></div>
       ${o.est_delivery ? `<div><span>Estimated delivery</span><span>${esc(o.est_delivery)}</span></div>` : ""}
       <div><span>Total</span><span>${moneyP(o.total)}</span></div>
-      ${o.courier ? `<div><span>Courier</span><span>${esc(o.courier)}${o.tracking_number ? " · " + esc(o.tracking_number) : ""}</span></div>` : ""}</div>`;
+      <div><span>Tracking number</span><span>${o.tracking_number ? esc(o.tracking_number) : "Not added yet"}</span></div>
+      ${o.courier ? `<div><span>Courier</span><span>${esc(o.courier)}</span></div>` : ""}</div>
+      ${(o.items || []).length ? `<ul class="oitems">${o.items.map(i => `<li>${esc(i.product_name)} × ${Number(i.quantity)}</li>`).join("")}</ul>` : ""}
+      ${pcTimeline(o)}
+      ${o.courier || o.tracking_number ? `<p class="fine">Courier details are updated by our team, so they can take a little time to appear.${o.tracking_url && /^https:\/\//.test(o.tracking_url) ? ` <a class="all" href="${esc(o.tracking_url)}" target="_blank" rel="noopener">Open the courier's tracking page</a>` : ""}</p>` : ""}
+      ${pcRequestNote(o.request)}`;
   } catch (ex) { out.className = "result err"; out.textContent = ex.message; }
   btn.disabled = false;
 };

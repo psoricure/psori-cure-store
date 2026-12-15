@@ -87,8 +87,7 @@
   window.addEventListener("cart:changed", pushCart);
   window.addEventListener("order:placed", () => { if (window.PC_AUTH) loadAccount(); });
 
-  const statusLabel = { pending: "Received", confirmed: "Confirmed", packed: "Packed", shipped: "Shipped", delivered: "Delivered", cancelled: "Cancelled", returned: "Returned" };
-  const STEPS = ["pending", "confirmed", "packed", "shipped", "delivered"];
+  const statusLabel = PC_LABEL;
   const DASH_TABS = [["orders", "Orders"], ["wishlist", "Wishlist"], ["addresses", "Addresses"], ["profile", "Profile"], ["settings", "Settings"], ["support", "Support"]];
   let dash = "orders";
   const fmtDate = d => { const x = new Date(d); return isNaN(x) ? "" : x.toLocaleDateString("en-PK", { day: "numeric", month: "short", year: "numeric" }); };
@@ -96,18 +95,25 @@
 
   function trackHTML(o) {
     const sh = (o.shipments || [])[0];
-    if (o.status === "cancelled" || o.status === "returned") return `<p class="fine">This order was ${esc((statusLabel[o.status] || o.status).toLowerCase())}. Message us if you have questions.</p>`;
-    const at = Math.max(0, STEPS.indexOf(o.status));
-    return `<ol class="steps">${STEPS.map((s, i) => `<li class="${i < at ? "done" : i === at ? "now" : ""}">${esc(statusLabel[s])}</li>`).join("")}</ol>
-      ${sh && (sh.courier || sh.tracking_number) ? `<p class="fine">Courier: ${esc(sh.courier || "—")}${sh.tracking_number ? " · Tracking no. " + esc(sh.tracking_number) : ""}</p>` : '<p class="fine">Courier details will appear here once your order is shipped.</p>'}`;
+    const link = sh && sh.tracking_url && /^https:\/\//.test(sh.tracking_url) ? ` <a class="all" href="${esc(sh.tracking_url)}" target="_blank" rel="noopener">Courier tracking page</a>` : "";
+    return `${pcTimeline(o)}
+      ${sh && (sh.courier || sh.tracking_number) ? `<p class="fine">Courier: ${esc(sh.courier || "—")}${sh.tracking_number ? " · Tracking no. " + esc(sh.tracking_number) : ""}${link}<br>Courier details are updated by our team.</p>` : '<p class="fine">Courier details will appear here once your order is shipped.</p>'}
+      ${pcRequestNote(o.request)}`;
+  }
+  const CANCELLABLE = ["pending", "confirmed", "processing", "packed"];
+  function requestBtn(o) {
+    if (o.request && o.request.status === "pending") return "";
+    if (CANCELLABLE.includes(o.status)) return `<button class="btn ghost" data-req="cancel" data-num="${esc(o.order_number)}">Cancel order</button>`;
+    if (o.status === "delivered") return `<button class="btn ghost" data-req="return" data-num="${esc(o.order_number)}">Request a return</button>`;
+    return "";
   }
   function ordersHTML(orders) {
     if (!orders.length) return '<p class="fine">No orders yet. When you order while logged in, it appears here.</p>';
     return `<div class="olist">${orders.map(o => `<article class="ocard"><div class="ohead"><div><strong>${esc(o.order_number)}</strong><span class="fine">${esc(fmtDate(o.created_at))}</span></div>
-      <div class="end"><span class="tag${o.status === "delivered" ? " in" : ""}">${esc(statusLabel[o.status] || o.status)}</span><span class="price">${moneyP(o.total)}</span></div></div>
+      <div class="end"><span class="tag${o.status === "delivered" ? " in" : ""}${o.status === "cancelled" || o.status === "returned" ? " out" : ""}">${esc(statusLabel[o.status] || o.status)}</span><span class="price">${moneyP(o.total)}</span></div></div>
       <ul class="oitems">${(o.items || []).map(i => `<li>${esc(i.product_name)} × ${Number(i.quantity)}</li>`).join("")}</ul>
-      <details class="otrack"><summary>Track this order</summary>${trackHTML(o)}</details>
-      <div class="btnrow"><button class="btn ghost" data-reorder="${esc(o.order_number)}">Order again</button><button class="btn ghost" data-invoice="${esc(o.order_number)}">Invoice</button>${o.status === "delivered" ? `<button class="btn ghost" data-review="${esc(o.order_number)}">Write a review</button>` : ""}</div></article>`).join("")}</div>`;
+      ${o.request && o.request.status === "pending" ? pcRequestNote(o.request) : ""}<details class="otrack"><summary>Track this order</summary>${trackHTML(o)}</details>
+      <div class="btnrow">${requestBtn(o)}<button class="btn ghost" data-reorder="${esc(o.order_number)}">Order again</button><button class="btn ghost" data-invoice="${esc(o.order_number)}">Invoice</button>${o.status === "delivered" ? `<button class="btn ghost" data-review="${esc(o.order_number)}">Write a review</button>` : ""}</div></article>`).join("")}</div>`;
   }
   function wishListHTML() {
     const items = wish().map(byId).filter(Boolean);
@@ -216,6 +222,14 @@
       <p class="err" role="alert"></p><button class="btn" type="submit">Save new password</button></form>`);
   }
 
+  function requestView(kind, num) {
+    const cancel = kind === "cancel";
+    openModal(`<h3 id="mTitle">${cancel ? "Cancel this order" : "Request a return"}</h3><p class="fine">Order ${esc(num)}. ${cancel ? "You can cancel until your order is shipped." : "Returns can be requested within 7 days of delivery."} Our team will confirm by message.</p>
+      <form id="requestForm" class="form" novalidate><input type="hidden" name="order_number" value="${esc(num)}"><input type="hidden" name="kind" value="${esc(kind)}">
+      <label>${cancel ? "Reason (optional)" : "Why do you want to return it?"}<textarea name="reason" rows="3" maxlength="300" ${cancel ? "" : "required"}></textarea></label>
+      <p class="err" role="alert"></p><button class="btn" type="submit">${cancel ? "Send cancellation" : "Send return request"}</button></form>
+      <button class="link" data-dtab="orders">&larr; Back to my account</button>`);
+  }
   function reviewView(num) {
     const o = ((window.PC_AUTH || {}).orders || []).find(x => x.order_number === num); if (!o) return;
     openModal(`<h3 id="mTitle">Write a review</h3><p class="fine">Order ${esc(num)}. Your review is shown after our team checks it.</p>
@@ -243,7 +257,7 @@ table{width:100%;border-collapse:collapse;margin-top:20px}th,td{padding:9px 6px;
 <div class="top"><div><h1>PSORI CURE</h1><div class="muted">Care for psoriasis-prone skin</div></div><div style="text-align:right"><strong>INVOICE</strong><br>${esc(num)}<br><span class="muted">${esc(fmtDate(o.created_at))}</span></div></div><div class="bar"></div>
 <div class="top"><div><strong>Billed to</strong><br>${esc(o.ship_name || p.name || "")}<br>${esc(o.ship_phone || p.phone || "")}<br>${esc(p.email || A.email || "")}</div>
 <div><strong>Delivery address</strong><br>${addr || '<span class="muted">As given when ordering</span>'}</div>
-<div><strong>Payment</strong><br>${o.payment_status === "paid" ? "Paid" : "Cash on delivery"}<br><span class="muted">Status: ${esc(statusLabel[o.status] || o.status)}</span></div></div>
+<div><strong>Payment</strong><br>${o.payment_status === "paid" ? "Paid" : o.payment_status === "refunded" ? "Refunded" : "Cash on delivery"}<br><span class="muted">Status: ${esc(statusLabel[o.status] || o.status)}</span></div></div>
 <table><thead><tr><th>Product</th><th class="r">Qty</th><th class="r">Price</th><th class="r">Amount</th></tr></thead><tbody>${(o.items || []).map(row).join("")}
 ${line("Subtotal", moneyP(o.subtotal))}${Number(o.discount_total) ? line("Discount", "− " + moneyP(o.discount_total)) : ""}${line("Delivery", Number(o.shipping_fee) ? moneyP(o.shipping_fee) : "Free")}
 <tr class="tot"><td colspan="3" class="r">Total</td><td class="r">${moneyP(o.total)}</td></tr></tbody></table>
@@ -283,7 +297,7 @@ ${line("Subtotal", moneyP(o.subtotal))}${Number(o.discount_total) ? line("Discou
   }
 
   document.addEventListener("click", async e => {
-    const t = e.target.closest("[data-acct],[data-logout],[data-deladdr],[data-showwish],[data-dtab],[data-resend],[data-defaddr],[data-reorder],[data-invoice],[data-review],[data-export],[data-cancel-del],[data-supportform],#acctOpen,#wishOpen");
+    const t = e.target.closest("[data-acct],[data-logout],[data-deladdr],[data-showwish],[data-dtab],[data-resend],[data-defaddr],[data-reorder],[data-invoice],[data-review],[data-req],[data-export],[data-cancel-del],[data-supportform],#acctOpen,#wishOpen");
     if (!t) return;
     if (t.id === "acctOpen") { if (window.PC_AUTH) await loadAccount(); accountView(); }
     if (t.id === "wishOpen" || "showwish" in t.dataset) wishView();
@@ -296,6 +310,7 @@ ${line("Subtotal", moneyP(o.subtotal))}${Number(o.discount_total) ? line("Discou
     if (t.dataset.reorder) reorder(t.dataset.reorder);
     if (t.dataset.invoice) openInvoice(t.dataset.invoice);
     if (t.dataset.review) reviewView(t.dataset.review);
+    if (t.dataset.req) requestView(t.dataset.req, t.dataset.num);
     if ("export" in t.dataset) exportData();
     if ("supportform" in t.dataset) goSupport();
     if ("cancelDel" in t.dataset) { try { await ensureToken(); await api("account", { action: "account.delete_cancel" }); await loadAccount(); accountView("settings", "Your deletion request was cancelled."); } catch (x) { toast(x.message); } }
@@ -345,6 +360,11 @@ ${line("Subtotal", moneyP(o.subtotal))}${Number(o.discount_total) ? line("Discou
       if (!confirm("Send a request to delete your account?")) return;
       await ensureToken(); const r = await api("account", { action: "account.delete_request", reason: v("reason") });
       await loadAccount(); accountView("settings", r.message);
+    },
+    async requestForm(f, v) {
+      if (v("kind") === "return" && v("reason").length < 5) throw new Error("Please tell us briefly why you want to return it.");
+      await ensureToken(); const r = await api("order-request", { order_number: v("order_number"), kind: v("kind"), reason: v("reason") });
+      await loadAccount(); accountView("orders", r.message);
     },
     async reviewForm(f, v) {
       if (v("body").length < 5) throw new Error("Please write a few words about the product.");

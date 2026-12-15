@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Orders desk | PSORI CURE</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Jost:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="admin.css">
+</head>
+<body>
+<header class="top"><span class="wordmark">PSORI CURE</span><span class="sub">Orders desk</span><span class="who" id="who"></span><button class="btn small ghost" id="logout" hidden>Log out</button></header>
+
+<main id="login" class="login">
+  <form id="loginForm" class="card" novalidate>
+    <h1>Staff login</h1>
+    <p class="muted">For the PSORI CURE team only.</p>
+    <label>Email<input name="email" type="email" autocomplete="username" required></label>
+    <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+    <p class="err" id="loginErr" role="alert"></p>
+    <button class="btn" type="submit">Log in</button>
+  </form>
+</main>
+
+<main id="desk" hidden>
+  <div id="banner"></div>
+  <section class="chips" id="chips" aria-label="Order status"></section>
+  <section class="filters">
+    <input id="q" type="search" placeholder="Search order number, name, phone, city or tracking number" aria-label="Search orders">
+    <select id="fPay" aria-label="Payment"><option value="">All payments</option><option value="pending">Payment pending</option><option value="paid">Paid</option><option value="failed">Failed</option><option value="refunded">Refunded</option></select>
+    <button class="btn small ghost" id="refresh">Refresh</button>
+  </section>
+  <p class="muted" id="count"></p>
+  <div class="tablewrap"><table id="orders"><thead><tr><th>Order</th><th>Date</th><th>Customer</th><th>Items</th><th>Status</th><th>Payment</th><th class="r">Total</th></tr></thead><tbody></tbody></table></div>
+</main>
+
+<aside id="panel" class="panel" hidden aria-label="Order details"><div class="panelbody" id="panelBody"></div></aside>
+<div id="toast" role="status"></div>
+<script src="admin-ui.js"></script>
+</body>
+</html>

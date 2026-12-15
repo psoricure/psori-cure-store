@@ -256,3 +256,14 @@ body.has-tray #toast{bottom:5.2rem}
 #coForm label.chk input{width:auto;flex:none;margin-top:.3rem}
 #coForm .payopts .opt{display:flex!important;flex-direction:row;gap:.7rem}
 #coForm .payopts .opt input{width:auto;flex:none;margin-top:.3rem}
+
+/* ===== Phase 7: order timeline ===== */
+.tl{list-style:none;margin:.9rem 0 .4rem;padding:0 0 0 .2rem;display:grid;gap:0}
+.tl li{position:relative;padding:0 0 .9rem 1.6rem;border-left:2px solid var(--line);margin-left:.45rem;display:grid;gap:.05rem}
+.tl li:last-child{border-left-color:transparent;padding-bottom:.1rem}
+.tl li::before{content:"";position:absolute;left:-.55rem;top:.15rem;width:.85rem;height:.85rem;border-radius:50%;background:var(--black);border:2px solid var(--line)}
+.tl li b{font-weight:500;color:var(--muted);font-size:.92rem}.tl li small{color:var(--muted);font-size:.75rem}
+.tl li.done{border-left-color:var(--gold)}.tl li.done::before{background:var(--gold);border-color:var(--gold)}.tl li.done b{color:var(--text)}
+.tl li.now::before{background:var(--black);border-color:var(--gold);box-shadow:0 0 0 3px rgba(212,179,73,.25)}.tl li.now b{color:var(--gold);font-weight:600}
+.tl li.end{border-left-color:transparent}.tl li.end::before{background:#e58b7a;border-color:#e58b7a}.tl li.end b{color:#e58b7a;font-weight:600}
+#trackResult .oitems{margin:.6rem 0 0;padding-left:1.1rem;color:var(--muted);font-size:.9rem}
