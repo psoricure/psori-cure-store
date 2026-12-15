@@ -98,7 +98,8 @@
     const link = sh && sh.tracking_url && /^https:\/\//.test(sh.tracking_url) ? ` <a class="all" href="${esc(sh.tracking_url)}" target="_blank" rel="noopener">Courier tracking page</a>` : "";
     return `${pcTimeline(o)}
       ${sh && (sh.courier || sh.tracking_number) ? `<p class="fine">Courier: ${esc(sh.courier || "—")}${sh.tracking_number ? " · Tracking no. " + esc(sh.tracking_number) : ""}${link}<br>Courier details are updated by our team.</p>` : '<p class="fine">Courier details will appear here once your order is shipped.</p>'}
-      ${pcRequestNote(o.request)}`;
+      ${pcRequestNote(o.request)}
+      <div class="wad"><h4 class="wahead">Need help with this order?</h4>${waHelp(o.order_number)}</div>`;
   }
   const CANCELLABLE = ["pending", "confirmed", "processing", "packed"];
   function requestBtn(o) {
@@ -170,9 +171,12 @@
       <p class="err" role="alert"></p><button class="btn ghost" type="submit">Request account deletion</button></form>`}`;
   }
   function supportHTML(A) {
-    return `<p>Need help with an order or a product? We reply on WhatsApp and to messages sent through the contact form.</p>
-      <div class="btnrow"><button class="btn" data-supportform>Send us a message</button><a class="btn ghost" target="_blank" rel="noopener" href="${wa("Hello PSORI CURE, I need help with my account" + ((A.orders || [])[0] ? " (latest order " + A.orders[0].order_number + ")" : "") + ".")}">WhatsApp</a></div>`;
+    const last = (A.orders || [])[0] ? A.orders[0].order_number : "";
+    return `<p>Need help with an order or a product? Message us on WhatsApp, or send a message through the contact form.</p>
+      <div class="btnrow"><button class="btn" data-supportform>Send us a message</button>${WA_ON ? `<a class="btn ghost" target="_blank" rel="noopener" href="${wa("Hello PSORI CURE! I need help with my account" + (last ? " (latest order " + last + ")" : "") + ".")}">Chat on WhatsApp</a>` : ""}</div>
+      <h4 class="wahead">What do you need help with?</h4>${waHelp(last)}`;
   }
+
 
   function accountView(tab, note) {
     const A = window.PC_AUTH;

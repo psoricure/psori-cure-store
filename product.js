@@ -19,6 +19,7 @@ root.innerHTML=`<a class="crumb" href="index.html#shop">&larr; All products</a>
 <p class="avail">${avail}</p><p>${esc(p.description)}</p>
 <div class="buy"><div class="qtybox"><button id="qm" aria-label="Decrease quantity" disabled>−</button><span id="q" aria-live="polite">1</span><button id="qp" aria-label="Increase quantity">+</button></div>
 <button class="btn" id="add" ${off?"disabled":""}>Add to cart</button><button class="btn ghost" id="buy" ${off?"disabled":""}>Buy now</button></div>
+<a class="btn wabtn" data-wa-ask="${esc(p.name)}" data-wa-price="${esc(money(p.price))}" data-wa-url="${esc(location.origin+location.pathname+"?id="+encodeURIComponent(p.id))}" href="#" target="_blank" rel="noopener"><span class="waic" aria-hidden="true"></span>Ask on WhatsApp</a>
 <div class="row" style="justify-content:flex-start;margin-bottom:1rem"><button class="link" data-wish="${esc(p.id)}">♡</button><span class="fine">Save to wishlist</span>
 <label class="cmp"><input type="checkbox" data-compare="${esc(p.id)}"> Compare</label></div>
 <details open><summary>Ingredients</summary><ul>${(p.ingredients||[]).map(i=>"<li>"+esc(i)+"</li>").join("")}</ul></details>
@@ -40,5 +41,6 @@ root.querySelector("#addS").onclick=add;
 root.querySelector("#buy").onclick=()=>{ if(add()||inCart()){ openCart(true); startCheckout(); } };
 root.querySelectorAll("[data-pic]").forEach(b=>b.onclick=()=>{root.querySelector("#mainPic").src=b.dataset.pic;});
 window.addEventListener("cart:changed",show); show();
+if (typeof pcApplyWa==="function") pcApplyWa();
 if (window.Shop) { Shop.renderRecent(p.id); Shop.updateHearts(); Shop.updateCompare(); Shop.bundlesReady.then(()=>Shop.renderBundles(p.id)); }
 });

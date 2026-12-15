@@ -1,5 +1,6 @@
 // ===== Settings: edit these =====
-const WHATSAPP_NUMBER = "923192514842"; // country code + number, no + or spaces
+let WHATSAPP_NUMBER = "923701242646"; // starting value only; the live number comes from the admin page (WhatsApp settings)
+let WA_ON = true, WA_GREETING = "Hello PSORI CURE! I would like to know more about your skincare products.", WA_FALLBACK = "";
 const REVIEWS = []; // filled from the database (approved reviews only)
 const MAX_QTY = 20; // most of one product per order (the server uses the same limit)
 // ================================
@@ -38,6 +39,29 @@ function pcRequestNote(r) {
 
 const stars = n => "★★★★★".slice(0, n) + "☆☆☆☆☆".slice(0, 5 - n);
 const wa = (text) => "https://wa.me/" + WHATSAPP_NUMBER + "?text=" + encodeURIComponent(text);
+// Order help buttons. The message holds only the order number: never phone, address or payment details.
+const WA_TOPICS = [["Order status", "I would like an update on my order"], ["Payment", "I have a question about payment for my order"], ["Shipping", "I have a question about shipping for my order"],
+  ["Delivery help", "I need help with the delivery of my order"], ["Returns and refunds", "I would like help with a return or refund for my order"], ["Product information", "I would like more information about the products in my order"]];
+function waHelp(orderNo) {
+  if (!WA_ON) return `<p class="fine">WhatsApp support is not available right now. Please use the <a href="index.html#contact">contact form</a>${WA_FALLBACK ? " or email " + esc(WA_FALLBACK) : ""}.</p>`;
+  return `<div class="wahelp" aria-label="Get help on WhatsApp">${WA_TOPICS.map(t => `<a class="chip" target="_blank" rel="noopener" href="${wa("Hello PSORI CURE! " + t[1] + (orderNo ? " (order " + orderNo + ")" : "") + ".")}">${t[0]}</a>`).join("")}</div>
+    <p class="fine">Please do not send card or payment details on WhatsApp. WhatsApp not opening? <a href="index.html#contact">Use our contact form</a>.</p>`;
+}
+// Loads the live WhatsApp settings (number, on/off, greeting) and refreshes every WhatsApp link on the page
+function pcApplyWa() {
+  document.querySelectorAll("#waFab,#waLink,#aiWa").forEach(el => {
+    el.hidden = !WA_ON && el.id === "waFab"; el.href = WA_ON ? wa(WA_GREETING) : "index.html#contact";
+    if (el.id !== "waFab") { el.textContent = WA_ON ? (el.id === "aiWa" ? "Open WhatsApp" : "Chat on WhatsApp") : "Use our contact form"; if (!WA_ON) el.removeAttribute("target"); else el.target = "_blank"; }
+  });
+  document.querySelectorAll("[data-wa-ask]").forEach(el => {
+    el.hidden = !WA_ON;
+    el.href = wa("Hello PSORI CURE! I am interested in " + el.dataset.waAsk + " (" + el.dataset.waPrice + "). Product page: " + el.dataset.waUrl + " Please share more details.");
+  });
+  window.dispatchEvent(new Event("wa:ready"));
+}
+window.waReady = fetch("/api/site-config").then(r => r.ok ? r.json() : null).then(c => {
+  if (c) { WA_ON = c.wa_enabled !== false; if (/^[1-9]\d{9,14}$/.test(c.wa_number || "")) WHATSAPP_NUMBER = c.wa_number; if (c.wa_greeting) WA_GREETING = c.wa_greeting; WA_FALLBACK = c.fallback_email || ""; }
+}).catch(() => {}).then(pcApplyWa);
 const store = { get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } },
                 set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 
@@ -274,7 +298,8 @@ function renderSuccess(){
     ${o.payment_error ? `<p class="err">${esc(o.payment_error)}</p>` : ""}
     ${o.customs_note ? `<p class="fine"><strong>Customs and import duties:</strong> ${esc(o.customs_note)}</p>` : ""}
     <p class="fine">Please save your order number. We will contact you on WhatsApp to confirm your order.</p>
-    <a class="btn" style="width:100%;text-align:center" target="_blank" rel="noopener" href="${wa("Hello PSORI CURE, I just placed order " + (o.order_number || "") + ".")}">Confirm on WhatsApp</a>
+    ${WA_ON ? `<a class="btn" style="width:100%;text-align:center" target="_blank" rel="noopener" href="${wa("Hello PSORI CURE! I just placed order " + (o.order_number || "") + ". Please confirm it.")}">Confirm on WhatsApp</a>` : `<p class="fine">Need help? Use the <a href="index.html#contact">contact form</a>.</p>`}
+    ${waHelp(o.order_number)}
     <a class="btn ghost" style="width:100%;text-align:center" href="index.html#track" data-close>Track your order</a>
     <button class="link" data-done>Continue shopping</button></div>`;
 }
@@ -333,7 +358,7 @@ $("#cartOpen").onclick = () => openCart(true);
 $("#cartClose").onclick = () => openCart(false);
 $("#aiBtn").onclick = () => { const p=$("#aiPanel"); p.hidden = !p.hidden; };
 const yr=$("#yr"); if(yr) yr.textContent = new Date().getFullYear();
-["#waFab","#waLink","#aiWa"].forEach(s => { const el=$(s); if(el) el.href = wa("Hello PSORI CURE, I have a question about your products."); });
+pcApplyWa();
 
 // ===== Track order =====
 const tf = $("#trackForm");
@@ -355,7 +380,8 @@ if (tf) tf.onsubmit = async e => {
       ${(o.items || []).length ? `<ul class="oitems">${o.items.map(i => `<li>${esc(i.product_name)} × ${Number(i.quantity)}</li>`).join("")}</ul>` : ""}
       ${pcTimeline(o)}
       ${o.courier || o.tracking_number ? `<p class="fine">Courier details are updated by our team, so they can take a little time to appear.${o.tracking_url && /^https:\/\//.test(o.tracking_url) ? ` <a class="all" href="${esc(o.tracking_url)}" target="_blank" rel="noopener">Open the courier's tracking page</a>` : ""}</p>` : ""}
-      ${pcRequestNote(o.request)}`;
+      ${pcRequestNote(o.request)}
+      <h4 class="wahead">Need help with this order?</h4>${waHelp(o.order_number)}`;
   } catch (ex) { out.className = "result err"; out.textContent = ex.message; }
   btn.disabled = false;
 };

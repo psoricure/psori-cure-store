@@ -32,7 +32,7 @@
   }
 
   // ---------- login ----------
-  function signOut(msg) { session = null; store.set("pc_staff", null); role = ""; $("#desk").hidden = true; $("#panel").hidden = true; $("#login").hidden = false; $("#logout").hidden = true; $("#who").textContent = ""; $("#loginErr").textContent = msg || ""; }
+  function signOut(msg) { session = null; store.set("pc_staff", null); role = ""; $("#desk").hidden = true; $("#waDesk").hidden = true; $("#tabs").hidden = true; $("#panel").hidden = true; $("#login").hidden = false; $("#logout").hidden = true; $("#who").textContent = ""; $("#loginErr").textContent = msg || ""; }
   $("#loginForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const f = new FormData(e.target), btn = e.target.querySelector("button"); btn.disabled = true; $("#loginErr").textContent = "";
@@ -47,7 +47,7 @@
   $("#logout").onclick = () => signOut("");
   async function open() {
     try { await loadList(); } catch (x) { if (session) signOut(x.message.indexOf("access") >= 0 ? "This login does not have access to the orders desk." : x.message); return; }
-    $("#login").hidden = true; $("#desk").hidden = false; $("#logout").hidden = false; $("#who").textContent = (session.email || "") + (role ? " · " + role : "");
+    $("#login").hidden = true; $("#tabs").hidden = false; if (window.PCWa) PCWa.show(false); $("#desk").hidden = false; $("#logout").hidden = false; $("#who").textContent = (session.email || "") + (role ? " · " + role : "");
   }
 
   // ---------- list ----------
@@ -154,5 +154,6 @@
   });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") $("#panel").hidden = true; });
 
+  window.PCAdmin = { api, toast, esc, when, isMgr, role: () => role };
   if (session && session.token) open(); else signOut("");
 })();

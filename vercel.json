@@ -6,7 +6,8 @@
     { "source": "/(Netlify|netlify|database|docs)/:path*", "destination": "/", "permanent": false }
   ],
   "functions": {
-    "api/handler.js": { "includeFiles": "Netlify/Functions/**" }
+    "api/handler.js": { "includeFiles": "Netlify/Functions/**" },
+    "api/whatsapp-webhook.js": { "includeFiles": "Netlify/Functions/**" }
   },
   "headers": [
     {
