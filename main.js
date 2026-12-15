@@ -297,3 +297,4 @@ Promise.all([productsReady, new Promise(r => window.addEventListener("load", () 
 });
 // never keep the loading screen longer than 4 seconds
 setTimeout(() => { const l = $("#loader"); if (l && !l.classList.contains("done")) { renderProducts(); l.classList.add("done"); } }, 4000);
+document.head.appendChild(Object.assign(document.createElement("script"),{src:"chatbot.js"}));
