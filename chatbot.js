@@ -1,11 +1,11 @@
-// PSORI CURE shop assistant: free, no API key. Answers in English, Urdu and Roman Urdu
+// PSORI CURE shop assistant: free, no API key. Answers in English, Urdu, Roman Urdu and Chinese on its own; any other language is translated through the free MyMemory service
 // using the live product data (PRODUCTS from the database). Other languages: points to WhatsApp.
 (function () {
   if (typeof window !== "undefined") { if (window.__pcChat) return; window.__pcChat = true; }
 
   var L = {
     en: {
-      hello: "Hello! 👋 I'm the PSORI CURE assistant. Ask me about our products, prices, delivery or your order. You can write in English, Urdu or Roman Urdu.",
+      hello: "Hello! 👋 I'm the PSORI CURE assistant. Ask me about our products, prices, delivery or your order. You can write in any language, such as English, Urdu, Chinese, Arabic, Italian, Turkish or Russian.",
       thanks: "You're welcome! Anything else I can help with?",
       doctor: "I'm sorry you're dealing with that. Our products are skincare, not medicine. For bleeding, infection, fever, pain, a fast-spreading rash, or for a baby or child, please see a doctor or dermatologist.",
       delivery: "Delivery charges (if any) are shown in your cart before you place the order. For delivery time to your city, message us on WhatsApp.",
@@ -17,7 +17,7 @@
       price: "{name} costs {price}.",
       suggest: "These may suit you:",
       none: "I couldn't find an exact match. Try words like itching, scalp, bath, dry skin, or a product name, or message us on WhatsApp.",
-      other: "I can answer in English, Urdu and Roman Urdu. For other languages, please message us on WhatsApp.",
+      other: "Sorry, I couldn't translate that right now. Please try again in English, or message us on WhatsApp.",
       ingr: "Ingredients of {name}:", howto: "How to use {name}:", prec: "Precautions for {name}:",
       about: "{name} (PKR {price}): {desc}",
       inStock: "{name} is in stock.", outStock: "{name} is out of stock.", unkStock: "Please message us on WhatsApp to confirm availability of {name}.",
@@ -25,7 +25,7 @@
       chips: ["Itchy skin", "Prices", "Delivery", "Track order"], waText: "Hello PSORI CURE, I have a question about your products."
     },
     ur: {
-      hello: "السلام علیکم! 👋 میں PSORI CURE کا اسسٹنٹ ہوں۔ آپ ہماری مصنوعات، قیمتوں، ڈیلیوری یا اپنے آرڈر کے بارے میں پوچھ سکتے ہیں۔ آپ انگلش، اردو یا رومن اردو میں لکھ سکتے ہیں۔",
+      hello: "السلام علیکم! 👋 میں PSORI CURE کا اسسٹنٹ ہوں۔ آپ ہماری مصنوعات، قیمتوں، ڈیلیوری یا اپنے آرڈر کے بارے میں پوچھ سکتے ہیں۔ آپ انگلش، اردو، رومن اردو یا چینی (中文) میں لکھ سکتے ہیں۔",
       thanks: "آپ کا شکریہ! کیا میں آپ کی کوئی اور مدد کر سکتا ہوں؟",
       doctor: "آپ کی تکلیف جان کر افسوس ہوا۔ ہماری مصنوعات اسکن کیئر ہیں، دوا نہیں۔ خون بہنے، انفیکشن، بخار، درد، تیزی سے پھیلتے دانوں یا بچے کے لیے براہِ کرم ڈاکٹر یا ڈرمیٹولوجسٹ سے رجوع کریں۔",
       delivery: "ڈیلیوری چارجز (اگر ہوں) آرڈر سے پہلے کارٹ میں نظر آ جاتے ہیں۔ اپنے شہر میں ڈیلیوری کے وقت کے لیے ہمیں واٹس ایپ پر پیغام کریں۔",
@@ -37,7 +37,7 @@
       price: "{name} کی قیمت {price} ہے۔",
       suggest: "یہ مصنوعات آپ کے لیے مناسب ہو سکتی ہیں:",
       none: "مجھے مکمل مطابقت نہیں ملی۔ خارش، سر، نہانے، خشک جلد یا مصنوعات کا نام لکھ کر دیکھیں، یا واٹس ایپ پر پیغام کریں۔",
-      other: "میں انگلش، اردو اور رومن اردو میں جواب دے سکتا ہوں۔ دوسری زبانوں کے لیے براہِ کرم واٹس ایپ پر پیغام کریں۔",
+      other: "میں انگلش، اردو، رومن اردو اور چینی میں جواب دے سکتا ہوں۔ دوسری زبانوں کے لیے براہِ کرم واٹس ایپ پر پیغام کریں۔",
       ingr: "{name} کے اجزاء:", howto: "{name} استعمال کرنے کا طریقہ:", prec: "{name} کے لیے احتیاط:",
       about: "{name} (PKR {price}): {desc}",
       inStock: "{name} دستیاب ہے۔", outStock: "{name} اسٹاک میں نہیں ہے۔", unkStock: "{name} کی دستیابی کی تصدیق کے لیے واٹس ایپ پر پیغام کریں۔",
@@ -45,7 +45,7 @@
       chips: ["خارش", "قیمتیں", "ڈیلیوری", "آرڈر ٹریک"], waText: "Hello PSORI CURE, I have a question about your products."
     },
     ru: {
-      hello: "Assalam o Alaikum! 👋 Main PSORI CURE ka assistant hoon. Aap products, qeemat, delivery ya apne order ke baare mein pooch sakte hain. English, Urdu ya Roman Urdu mein likh sakte hain.",
+      hello: "Assalam o Alaikum! 👋 Main PSORI CURE ka assistant hoon. Aap products, qeemat, delivery ya apne order ke baare mein pooch sakte hain. English, Urdu, Roman Urdu ya Chinese (中文) mein likh sakte hain.",
       thanks: "Shukriya! Kya main aur madad kar sakta hoon?",
       doctor: "Aap ki takleef sun kar afsos hua. Hamare products skincare hain, dawa nahi. Khoon behne, infection, bukhar, dard, tezi se phailte daane, ya bachay ke liye baraye meherbani doctor ya dermatologist se rujoo karein.",
       delivery: "Delivery charges (agar hon) order se pehle cart mein nazar aa jate hain. Apne shehar mein delivery ke waqt ke liye WhatsApp par message karein.",
@@ -57,54 +57,133 @@
       price: "{name} ki qeemat {price} hai.",
       suggest: "Ye products aap ke liye munasib ho sakte hain:",
       none: "Mujhe exact match nahi mila. Kharish, baal, nahana, khushk jild ya product ka naam likh kar dekhein, ya WhatsApp par message karein.",
-      other: "Main English, Urdu aur Roman Urdu mein jawab de sakta hoon. Doosri zubanon ke liye WhatsApp par message karein.",
+      other: "Main English, Urdu, Roman Urdu aur Chinese mein jawab de sakta hoon. Doosri zubanon ke liye WhatsApp par message karein.",
       ingr: "{name} ke ajza:", howto: "{name} istemal karne ka tareeqa:", prec: "{name} ke liye ehtiyat:",
       about: "{name} (PKR {price}): {desc}",
       inStock: "{name} mojood hai.", outStock: "{name} stock mein nahi hai.", unkStock: "{name} ki availability confirm karne ke liye WhatsApp par message karein.",
       view: "Dekhein", add: "Cart mein daalein", out: "Stock khatam", wa: "WhatsApp par baat karein", title: "Hum se baat karein", ph: "Apna sawaal likhein…", send: "Bhejein", close: "Band karein",
       chips: ["Kharish", "Qeemat", "Delivery", "Order track"], waText: "Hello PSORI CURE, I have a question about your products."
+    },
+    zh: {
+      hello: "您好！👋 我是 PSORI CURE 的智能助手。您可以咨询产品、价格、配送或订单问题。支持英语、乌尔都语、罗马乌尔都语和中文。",
+      thanks: "不客气！还有什么可以帮您的吗？",
+      doctor: "很抱歉听到您的情况。我们的产品是护肤品，不是药品。如有出血、感染、发烧、疼痛、皮疹快速扩散，或者是婴儿、儿童使用，请及时就医或咨询皮肤科医生。",
+      delivery: "运费（如有）会在下单前显示在购物车中。如需了解送到您所在城市的时间，请通过 WhatsApp 联系我们。",
+      payment: "付款方式为货到付款：收到订单时再付款。",
+      track: "请输入订单号和手机号来查询订单。",
+      trackBtn: "查询订单",
+      contact: "请通过 WhatsApp 联系我们，我们会回复您。",
+      priceAll: "我们的价格：",
+      price: "{name} 的价格是 {price}。",
+      suggest: "这些产品可能适合您：",
+      none: "没有找到完全匹配的结果。请试试：痒、头皮、洗澡、干燥、或产品名称，也可以通过 WhatsApp 联系我们。",
+      other: "Sorry, I couldn't translate that right now. Please try again in English, or message us on WhatsApp.",
+      ingr: "{name} 的成分：", howto: "{name} 的使用方法：", prec: "{name} 的注意事项：",
+      about: "{name}（PKR {price}）：{desc}",
+      inStock: "{name} 有货。", outStock: "{name} 暂时缺货。", unkStock: "请通过 WhatsApp 联系我们确认 {name} 是否有货。",
+      view: "查看", add: "加入购物车", out: "已售罄", wa: "WhatsApp 联系我们", title: "在线咨询", ph: "请输入您的问题…", send: "发送", close: "关闭",
+      chips: ["皮肤痒", "价格", "配送", "查询订单"], waText: "Hello PSORI CURE, I have a question about your products."
     }
   };
 
   // ---------- language ----------
   var RU_WORDS = /(^|\s)(kya|kaise|kaisay|kaisi|hai|hain|ho|hoga|mujhe|mujhay|mjhe|chahiye|chahye|chahiyay|kharish|khujli|baal|qeemat|keemat|kitna|kitni|kitne|nahi|nahin|shukriya|aap|ap|ka|ki|ke|mein|se|ko|lagana|lagaun|istemal|istamal|nahana|khushk|khushki|jild|chehra|daane|dane|kab|kahan|bhi|aur|bata|batao|bataiye|dawa|assalam|salam|aoa)(\s|$)/;
   function detect(t) {
-    if (/[؀-ۿ]/.test(t)) return "ur";
+    if (/[\u4e00-\u9fff]/.test(t)) return "zh";
+    if (/[\u0600-\u06FF]/.test(t)) return "ur";
     if (RU_WORDS.test(t)) return "ru";
     if (/[^\u0000-ɏ -⯿\uD800-\uDFFF]/.test(t) && !/[a-z]/i.test(t)) return "other";
     return "en";
   }
-  function norm(t) { return String(t || "").toLowerCase().replace(/[ً-ٟ]/g, "").replace(/[،؟?!.,;:()"']/g, " ").replace(/\s+/g, " ").trim(); }
+  function norm(t) { return String(t || "").toLowerCase().replace(/[\u064B-\u065F]/g, "").replace(/[،؟?!.,;:()"']/g, " ").replace(/\s+/g, " ").trim(); }
+
+
+  // ---------- other languages: translate -> answer in English -> translate back ----------
+  var ENG = /(^|[^a-z])(the|is|are|do|does|did|can|could|would|how|what|where|when|why|which|who|my|your|you|me|we|i|it|to|of|in|on|for|with|have|has|need|want|please|price|prices|cost|oil|mask|naval|navel|psoriolio|fuller|fullers|soaking|solution|itch|itching|itchy|scalp|dry|skin|face|bath|delivery|shipping|order|track|stock|cod|cash|hi|hello|hey|thanks|thank|ok|okay|help|product|products|best|good|buy|cart|whatsapp)([^a-z]|$)/;
+  var URDU_ONLY = /[ٹڈڑںےہھۓ]/;
+  function needsMT(raw) {
+    var t = norm(raw);
+    if (!/[^\s\d\u0000-\u002F\u003A-\u0040\u005B-\u0060\u007B-\u00BF\u2000-\u2BFF\uD800-\uDFFF]/.test(t)) return false; // no letters
+    if (/[\u4e00-\u9fff]/.test(t)) return false;                // Chinese is built in
+    if (/[\u0600-\u06FF]/.test(t)) return !URDU_ONLY.test(t);          // Arabic script: Urdu has own letters, else Arabic/Persian...
+    if (/[^\u0000-\u024F\s\u2000-\u2BFF\uD800-\uDFFF]/.test(t)) return true; // any other script
+    if (RU_WORDS.test(t) || ENG.test(t)) return false;
+    return true;                                                  // Latin text with no English / Roman Urdu word (Italian, Turkish, Spanish...)
+  }
+  var SCRIPTS = [[/[\u0400-\u04FF]/, "ru"], [/[\u0370-\u03FF]/, "el"], [/[\u0590-\u05FF]/, "he"], [/[\u0600-\u06FF]/, "ar"], [/[\u3040-\u30FF]/, "ja"], [/[\uAC00-\uD7AF]/, "ko"], [/[\u0E00-\u0E7F]/, "th"], [/[\u0900-\u097F]/, "hi"], [/[\u0980-\u09FF]/, "bn"]];
+  var RTL = { ar: 1, fa: 1, he: 1, ur: 1, ps: 1, ku: 1, sd: 1 };
+  function guessScript(raw) { for (var i = 0; i < SCRIPTS.length; i++) if (SCRIPTS[i][0].test(raw)) return SCRIPTS[i][1]; return ""; }
+  var cache = {};
+  function mt(q, from, to) {
+    q = String(q).slice(0, 450); var k = from + "|" + to + "|" + q;
+    if (cache[k]) return Promise.resolve(cache[k]);
+    return fetch("https://api.mymemory.translated.net/get?q=" + encodeURIComponent(q) + "&langpair=" + encodeURIComponent(from + "|" + to))
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        var d = j && j.responseData;
+        if (!d || !d.translatedText || (j.responseStatus && Number(j.responseStatus) !== 200) || /MYMEMORY WARNING|QUERY LENGTH/i.test(d.translatedText)) throw new Error("mt");
+        var o = { text: String(d.translatedText), src: String(d.detectedLanguage || "").toLowerCase().split(/[-_]/)[0] };
+        cache[k] = o; return o;
+      });
+  }
+  function mtLines(text, to) { // keeps product list lines ("• name: PKR ..") as they are
+    return Promise.all(String(text).split("\n").map(function (ln) {
+      if (!ln.trim() || /^\s*[•—]/.test(ln)) return Promise.resolve(ln);
+      return mt(ln, "en", to).then(function (o) { return o.text; }).catch(function () { return ln; });
+    })).then(function (a) { return a.join("\n"); });
+  }
+  var labelCache = {};
+  function labelsFor(code) {
+    if (labelCache[code]) return Promise.resolve(labelCache[code]);
+    var keys = ["view", "add", "out", "wa", "title", "ph", "send"], src = L.en, res = { chips: [] };
+    var jobs = keys.map(function (k) { return mt(src[k], "en", code).then(function (o) { res[k] = o.text; }).catch(function () { res[k] = src[k]; }); });
+    src.chips.forEach(function (c, i) { jobs.push(mt(c, "en", code).then(function (o) { res.chips[i] = o.text; }).catch(function () { res.chips[i] = c; })); });
+    return Promise.all(jobs).then(function () { labelCache[code] = res; return res; });
+  }
+  // replyAny(text, products) -> Promise of the same shape as reply(), plus {code, labels, rtl} for other languages
+  function replyAny(raw, products) {
+    if (!needsMT(raw)) return Promise.resolve(reply(raw, products));
+    return mt(raw, "Autodetect", "en").then(function (a) {
+      var src = a.src || guessScript(raw);
+      if (/^(en|ur|zh)$/.test(src) || (!src && !/[^\u0000-\u024F]/.test(raw))) return reply(raw, products);
+      var r = reply(a.text, products, "en");
+      if (!src) return r;                                   // language unknown: English answer
+      return Promise.all([mtLines(r.text, src), labelsFor(src), r.link ? mt(L.en.trackBtn, "en", src).then(function (o) { return o.text; }).catch(function () { return L.en.trackBtn; }) : null]).then(function (x) {
+        return { lang: "x", code: src, text: x[0], ids: r.ids, link: r.link ? { href: r.link.href, label: x[2] } : null, labels: x[1], rtl: !!RTL[src] };
+      });
+    }).catch(function () { var r = reply(raw, products); if (r.lang === "other" || needsMT(raw)) r.text = L.en.other; return r; });
+  }
 
   // ---------- intents ----------
   var R = {
-    doctor: /bleed|blood|infect|\bpus\b|fever|\bpain|swell|\bbaby|child|infant|toddler|khoon|bukhar|dard|bacha|bachay|bachon|sojan|خون|بخار|درد|بچہ|بچے|بچوں|انفیکشن|سوجن|پیپ/,
-    hello: /^(hi|hii|hello|hey|salam|salaam|assalam|assalamualaikum|aoa|السلام|سلام|ہیلو|ہائے)/,
-    thanks: /thank|shukriya|shukria|jazak|شکریہ|مہربانی/,
-    track: /track|order status|where is my order|my order|order kahan|parcel|ٹریک|آرڈر کہاں|پارسل/,
-    delivery: /deliver|shipping|courier|\bship\b|kab tak|kitne din|ڈیلیوری|شپنگ|کورئیر|کتنے دن/,
-    payment: /\bpay|\bcod\b|cash|easypaisa|jazzcash|\bcard\b|paisay|ادائیگی|پیسے|کیش|ایزی پیسہ|جاز کیش/,
-    contact: /contact|whatsapp|\bcall\b|phone|helpline|رابطہ|واٹس|فون/,
-    price: /price|cost|\brate\b|how much|qeemat|keemat|kitna|kitni|kitne|قیمت|کتنا|کتنی|کتنے|ریٹ/,
-    ingr: /ingredient|made of|contain|ajza|ajzaa|اجزا/,
-    howto: /how (to|do i) use|how to apply|\bapply|usage|directions|istemal|istamal|lagana|lagao|lagaun|lagani|kaise use|استعمال|لگانا|لگاؤ|لگاوں|طریقہ/,
-    prec: /precaution|side effect|\bsafe|allerg|ehtiyat|ehtiyaat|nuksan|احتیاط|نقصان|الرجی/,
-    stock: /\bstock|available|availability|dastiyab|mojood|maujood|دستیاب|موجود|اسٹاک/
+    doctor: /bleed|blood|infect|\bpus\b|fever|\bpain|swell|\bbaby|child|infant|toddler|khoon|bukhar|dard|bacha|bachay|bachon|sojan|خون|بخار|درد|بچہ|بچے|بچوں|انفیکشن|سوجن|پیپ|出血|流血|血|感染|发烧|发热|疼|痛|肿|脓|婴儿|宝宝|孩子|儿童|小孩/,
+    hello: /^(hi|hii|hello|hey|salam|salaam|assalam|assalamualaikum|aoa|السلام|سلام|ہیلو|ہائے|你好|您好|哈喽|嗨|早上好|晚上好)/,
+    thanks: /thank|shukriya|shukria|jazak|شکریہ|مہربانی|谢谢|感谢|多谢/,
+    track: /track|order status|where is my order|my order|order kahan|parcel|ٹریک|آرڈر کہاں|پارسل|追踪|跟踪|订单状态|我的订单|查询订单|查订单|包裹|物流/,
+    delivery: /deliver|shipping|courier|\bship\b|kab tak|kitne din|ڈیلیوری|شپنگ|کورئیر|کتنے دن|配送|送货|快递|发货|运费|多久|几天/,
+    payment: /\bpay|\bcod\b|cash|easypaisa|jazzcash|\bcard\b|paisay|ادائیگی|پیسے|کیش|ایزی پیسہ|جاز کیش|付款|支付|付钱|货到付款|现金/,
+    contact: /contact|whatsapp|\bcall\b|phone|helpline|رابطہ|واٹس|فون|联系|微信|电话|客服/,
+    price: /price|cost|\brate\b|how much|qeemat|keemat|kitna|kitni|kitne|قیمت|کتنا|کتنی|کتنے|ریٹ|价格|价钱|售价|多少钱|多少/,
+    ingr: /ingredient|made of|contain|ajza|ajzaa|اجزا|成分|配料|原料/,
+    howto: /how (to|do i) use|how to apply|\bapply|usage|directions|istemal|istamal|lagana|lagao|lagaun|lagani|kaise use|استعمال|لگانا|لگاؤ|لگاوں|طریقہ|怎么用|怎么使用|如何使用|使用方法|用法|怎么涂|如何涂|怎么敷/,
+    prec: /precaution|side effect|\bsafe|allerg|ehtiyat|ehtiyaat|nuksan|احتیاط|نقصان|الرجی|注意|副作用|安全|过敏|禁忌/,
+    stock: /\bstock|available|availability|dastiyab|mojood|maujood|دستیاب|موجود|اسٹاک|有货|库存|现货|缺货/
   };
   var NEED = [
-    { re: /itch|kharish|khujli|kharash|خارش|کھجلی/, ids: ["soaking-solution", "psoriolio"] },
-    { re: /scalp|hair|baal|dandruff|بال|سر\b/, ids: ["psoriolio"] },
-    { re: /dry|dryness|rough|khushk|khushki|خشک|خشکی/, ids: ["psoriolio", "naval-oil", "soaking-solution"] },
-    { re: /bath|soak|\btub\b|nahana|nahane|nahan|نہا|باتھ|غسل/, ids: ["soaking-solution"] },
-    { re: /face|acne|oily|pimple|chehra|chehre|daane|\bdane\b|mud|mask|multani|چہر|دانے|ملتانی|مٹی|ماسک/, ids: ["fullers-earth"] },
-    { re: /navel|naval|naaf|nabhi|ناف/, ids: ["naval-oil"] },
-    { re: /body|\bskin\b|jild|جلد|بدن/, ids: ["psoriolio", "soaking-solution"] }
+    { re: /itch|kharish|khujli|kharash|خارش|کھجلی|痒|瘙痒/, ids: ["soaking-solution", "psoriolio"] },
+    { re: /scalp|hair|baal|dandruff|بال|سر\b|头皮|头发|头屑|脱发/, ids: ["psoriolio"] },
+    { re: /dry|dryness|rough|khushk|khushki|خشک|خشکی|干燥|干性|粗糙|皮肤干/, ids: ["psoriolio", "naval-oil", "soaking-solution"] },
+    { re: /bath|soak|\btub\b|nahana|nahane|nahan|نہا|باتھ|غسل|洗澡|泡澡|沐浴|浸泡/, ids: ["soaking-solution"] },
+    { re: /face|acne|oily|pimple|chehra|chehre|daane|\bdane\b|mud|mask|multani|چہر|دانے|ملتانی|مٹی|ماسک|脸|面部|痘|粉刺|面膜|泥/, ids: ["fullers-earth"] },
+    { re: /navel|naval|naaf|nabhi|ناف|肚脐/, ids: ["naval-oil"] },
+    { re: /油/, ids: ["naval-oil", "psoriolio"] },
+    { re: /body|\bskin\b|jild|جلد|بدن|身体|皮肤|全身/, ids: ["psoriolio", "soaking-solution"] }
   ];
   var BYNAME = {
-    "naval-oil": /naval|navel|naaf|nabhi|ناف/,
-    "psoriolio": /psoriolio|hair.{0,8}body|body.{0,8}oil|پسوریولیو/,
-    "fullers-earth": /fuller|multani|mud mask|mitti|فلر|ملتانی|مٹی/,
-    "soaking-solution": /soaking|anti.?itching|bath solution|نہانے کا|سوکنگ/
+    "naval-oil": /naval|navel|naaf|nabhi|ناف|肚脐/,
+    "psoriolio": /psoriolio|hair.{0,8}body|body.{0,8}oil|پسوریولیو|身体油|头发和身体/,
+    "fullers-earth": /fuller|multani|mud mask|mitti|فلر|ملتانی|مٹی|富勒|泥面膜|面膜|白泥/,
+    "soaking-solution": /soaking|anti.?itching|bath solution|نہانے کا|سوکنگ|抗痒|止痒浸泡|浸泡液|泡澡|泡浴/
   };
   var STOP = /^(the|and|for|with|you|your|are|have|what|which|any|can|please|about|from|that|this|need|want|product|products|show|tell|give|best|good|hai|hain|aur|mujhe|chahiye|kya)$/;
 
@@ -112,10 +191,10 @@
   function pk(n) { return "PKR " + Number(n).toLocaleString("en-PK", { maximumFractionDigits: 2 }); }
 
   // reply(text, products) -> { lang, text, ids, link }
-  function reply(raw, products) {
+  function reply(raw, products, forceLang) {
     var list = Array.isArray(products) ? products : [];
     var byId = {}; list.forEach(function (p) { byId[p.id] = p; });
-    var t = norm(raw), lang = detect(t), S = L[lang === "other" ? "en" : lang];
+    var t = norm(raw), lang = forceLang || detect(t), S = L[lang === "other" ? "en" : lang];
     var out = function (txt, ids, link) { return { lang: lang, text: txt, ids: ids || [], link: link || null }; };
     if (!t) return out(S.hello);
     if (lang === "other") return out(L.en.other);
@@ -145,7 +224,7 @@
     // need-based suggestions
     var ids = [];
     NEED.forEach(function (n) { if (n.re.test(t)) n.ids.forEach(function (id) { if (byId[id] && ids.indexOf(id) < 0) ids.push(id); }); });
-    var m = t.match(/(?:under|below|less than|within|upto|up to|kam|se kam|tak|سے کم)\D{0,6}(\d{3,6})/) || t.match(/(\d{3,6})\s*(?:se kam|tak|or less|سے کم)/);
+    var m = t.match(/(?:under|below|less than|within|upto|up to|kam|se kam|tak|سے کم|低于|不超过|少于|小于|不到)\D{0,6}(\d{3,6})/) || t.match(/(\d{3,6})\s*(?:se kam|tak|or less|سے کم|以下|以内)/);
     var max = m ? Number(m[1] || m[2]) : 0;
     if (!ids.length) { // generic words against name, category, description
       var words = t.split(/[^a-z0-9]+/).filter(function (w) { return w.length > 2 && !STOP.test(w) && !/^\d+$/.test(w); });
@@ -163,7 +242,7 @@
     return out(S.none);
   }
 
-  if (typeof document === "undefined") { if (typeof module !== "undefined") module.exports = { reply: reply, L: L }; return; }
+  if (typeof document === "undefined") { if (typeof module !== "undefined") module.exports = { reply: reply, replyAny: replyAny, L: L, needsMT: needsMT }; return; }
 
   // ---------- chat window ----------
   var E = function (s) { return typeof esc === "function" ? esc(s) : String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
@@ -192,30 +271,36 @@
   var M = box.querySelector("#pcM"), I = box.querySelector("#pcI"), C = box.querySelector("#pcC");
   box.querySelector("#pcW").href = waLink();
 
-  function say(txt, who, lang) { var d = document.createElement("div"); d.className = "b " + who + (lang === "ur" && who === "bot" ? " rtl" : ""); d.textContent = txt; M.appendChild(d); M.scrollTop = M.scrollHeight; }
-  function card(p, lang) {
-    var S = L[lang === "other" ? "en" : lang], off = p.stock === 0, d = document.createElement("div"); d.className = "pc";
-    d.innerHTML = '<img src="' + E(p.image) + '" alt=""><div class="i"><strong>' + E(p.name) + '</strong><span>' + E(pk(p.price)) + '</span><div class="a"><a href="product.html?id=' + E(p.id) + '">' + S.view + '</a><button type="button" data-add="' + E(p.id) + '"' + (off ? " disabled" : "") + '>' + (off ? S.out : S.add) + '</button></div></div>';
+  function say(txt, who, rtl) { var d = document.createElement("div"); d.className = "b " + who + (rtl && who === "bot" ? " rtl" : ""); d.textContent = txt; M.appendChild(d); M.scrollTop = M.scrollHeight; return d; }
+  var CHIPQ = { en: ["I have itchy skin", "What are your prices?", "Delivery", "Track my order"], ur: ["مجھے خارش ہے", "قیمتیں کیا ہیں؟", "ڈیلیوری", "آرڈر ٹریک"], ru: ["Mujhe kharish hai", "Qeemat kya hai?", "Delivery", "Order track"], zh: ["我皮肤痒", "价格是多少？", "配送", "查询订单"] };
+  function lab(r) { if (r.labels) return { S: r.labels, q: r.labels.chips, rtl: r.rtl }; var k = L[r.lang] ? r.lang : "en"; return { S: L[k], q: CHIPQ[k], rtl: k === "ur" }; }
+  function card(p, S) {
+    var off = p.stock === 0, d = document.createElement("div"); d.className = "pc";
+    d.innerHTML = '<img src="' + E(p.image) + '" alt=""><div class="i"><strong>' + E(p.name) + '</strong><span>' + E(pk(p.price)) + '</span><div class="a"><a href="product.html?id=' + E(p.id) + '">' + E(S.view) + '</a><button type="button" data-add="' + E(p.id) + '"' + (off ? " disabled" : "") + '>' + E(off ? S.out : S.add) + '</button></div></div>';
     M.appendChild(d);
   }
-  function chips(lang) {
-    var S = L[lang === "other" ? "en" : lang], q = { en: ["I have itchy skin", "What are your prices?", "Delivery", "Track my order"], ur: ["مجھے خارش ہے", "قیمتیں کیا ہیں؟", "ڈیلیوری", "آرڈر ٹریک"], ru: ["Mujhe kharish hai", "Qeemat kya hai?", "Delivery", "Order track"] }[lang === "other" ? "en" : lang];
+  function chips(S, q) {
     C.innerHTML = ""; S.chips.forEach(function (c, i) { var b = document.createElement("button"); b.type = "button"; b.textContent = c; b.onclick = function () { ask(q[i]); }; C.appendChild(b); });
   }
-  function ui(lang) { var S = L[lang === "other" ? "en" : lang]; box.querySelector("#pcT").textContent = S.title; I.placeholder = S.ph; box.querySelector("form button").textContent = S.send; box.querySelector("#pcW").textContent = S.wa; box.dir = lang === "ur" ? "rtl" : "ltr"; }
+  function ui(S, rtl) { box.querySelector("#pcT").textContent = S.title; I.placeholder = S.ph; box.querySelector("form button").textContent = S.send; box.querySelector("#pcW").textContent = S.wa; box.dir = rtl ? "rtl" : "ltr"; }
+  var busy = false;
   function ask(txt) {
-    txt = String(txt || "").trim(); if (!txt) return;
-    say(txt, "me"); I.value = "";
-    var r = reply(txt, products()); ui(r.lang);
-    say(r.text, "bot", r.lang);
-    var byId = {}; products().forEach(function (p) { byId[p.id] = p; });
-    r.ids.forEach(function (id) { if (byId[id]) card(byId[id], r.lang); });
-    if (r.link) { var a = document.createElement("a"); a.className = "lk"; a.href = r.link.href; a.textContent = r.link.label; M.appendChild(a); }
-    chips(r.lang); M.scrollTop = M.scrollHeight;
+    txt = String(txt || "").trim(); if (!txt || busy) return;
+    say(txt, "me"); I.value = ""; busy = true;
+    var wait = needsMT(txt) ? say("…", "bot") : null;
+    replyAny(txt, products()).then(function (r) {
+      if (wait) wait.remove();
+      var x = lab(r); ui(x.S, x.rtl);
+      say(r.text, "bot", x.rtl);
+      var byId = {}; products().forEach(function (p) { byId[p.id] = p; });
+      r.ids.forEach(function (id) { if (byId[id]) card(byId[id], x.S); });
+      if (r.link) { var a = document.createElement("a"); a.className = "lk"; a.href = r.link.href; a.textContent = r.link.label; M.appendChild(a); }
+      chips(x.S, x.q); M.scrollTop = M.scrollHeight;
+    }).then(function () { busy = false; }, function () { busy = false; });
   }
   function open(show) {
     box.hidden = !show;
-    if (show) { if (!M.children.length) { say(L.en.hello, "bot"); chips("en"); } I.focus(); }
+    if (show) { if (!M.children.length) { say(L.en.hello, "bot"); chips(L.en, CHIPQ.en); } I.focus(); }
   }
   box.querySelector("#pcX").onclick = function () { open(false); };
   box.querySelector("#pcF").onsubmit = function (e) { e.preventDefault(); ask(I.value); };
