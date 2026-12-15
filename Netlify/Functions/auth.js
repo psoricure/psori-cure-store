@@ -1,12 +1,13 @@
 // Customer and staff accounts (Supabase Auth). Body: { action: "signup" | "login" | "refresh" | "logout" | "reset", ... }
-const { json, base, key, readBody, str, rpc, allowed, tooMany, bearer } = require("./_lib");
+const { json, base, key, readBody, str, rpc, allowed, tooMany, bearer, getUser } = require("./_lib");
 const EMAIL = /^[^@\s]{1,64}@[^@\s]+\.[^@\s]{2,}$/;
+const PASSWORD_OK = (p) => p.length >= 8 && p.length <= 72 && /[a-z]/i.test(p) && /[0-9]/.test(p);
 
-async function auth(path, body, token) {
+async function auth(path, body, token, method) {
   if (!base() || !key()) return { ok: false, status: 500, data: {} };
   try {
     const res = await fetch(base() + "/auth/v1" + path, {
-      method: "POST",
+      method: method || "POST",
       headers: { apikey: key(), "Content-Type": "application/json", ...(token ? { Authorization: "Bearer " + token } : {}) },
       body: JSON.stringify(body || {})
     });
@@ -21,6 +22,7 @@ function authError(r) {
   if (/invalid_credentials|invalid_grant/i.test(code) || /invalid login/i.test(msg)) return json(400, { error: "Email or password is incorrect." });
   if (/email_not_confirmed/i.test(code) || /not confirmed/i.test(msg)) return json(400, { error: "Please confirm your email first. Check your inbox for our message." });
   if (/user_already_exists|email_exists/i.test(code) || /already registered/i.test(msg)) return json(400, { error: "An account with this email already exists. Please log in." });
+  if (/same_password/i.test(code) || /different from the old/i.test(msg)) return json(400, { error: "Please choose a password that is different from your current one." });
   if (/weak_password/i.test(code) || /password/i.test(msg)) return json(400, { error: "Please choose a stronger password (at least 8 characters, with letters and numbers)." });
   if (/refresh_token/i.test(code) || /refresh token/i.test(msg)) return json(401, { error: "Please log in again." });
   if (r.status === 429) return json(429, { error: "Too many attempts. Please wait a few minutes and try again." });
@@ -54,7 +56,7 @@ exports.handler = async (event) => {
   if (action === "signup") {
     const name = str(b.name, 100), phone = str(b.phone, 20);
     if (!EMAIL.test(email)) return json(400, { error: "Please enter a valid email address." });
-    if (password.length < 8 || password.length > 72 || !/[a-z]/i.test(password) || !/[0-9]/.test(password))
+    if (!PASSWORD_OK(password))
       return json(400, { error: "Password must be at least 8 characters, with letters and numbers." });
     if (name.length < 2) return json(400, { error: "Please enter your full name." });
     if (!/^\+?[0-9 -]{10,18}$/.test(phone)) return json(400, { error: "Please enter a valid phone number." });
@@ -85,6 +87,32 @@ exports.handler = async (event) => {
     const t = bearer(event);
     if (t) await auth("/logout", {}, t);
     return json(200, { ok: true });
+  }
+
+
+  // Send the confirmation email again (same answer whether or not the account exists)
+  if (action === "resend") {
+    if (!EMAIL.test(email)) return json(400, { error: "Please enter a valid email address." });
+    if (!(await allowed(event, "resend", 3, 3600))) return tooMany();
+    await auth("/resend", { type: "signup", email });
+    return json(200, { message: "If this account is waiting for confirmation, we have sent the email again." });
+  }
+
+  // Change the password. A logged-in customer must give the current password.
+  // After a reset-email link, the customer is allowed to set a new password without the old one (recovery: true).
+  if (action === "password") {
+    const token = bearer(event), user = await getUser(event);
+    if (!token || !user) return json(401, { error: "Please log in again." });
+    const next = String(b.new_password || "");
+    if (!PASSWORD_OK(next)) return json(400, { error: "Password must be at least 8 characters, with letters and numbers." });
+    if (!(await allowed(event, "pwchange", 8, 900))) return tooMany();
+    if (b.recovery !== true) {
+      const check = await auth("/token?grant_type=password", { email: user.email, password: String(b.current_password || "") });
+      if (!check.ok) return json(400, { error: "Your current password is incorrect." });
+    }
+    const r = await auth("/user", { password: next }, token, "PUT");
+    if (!r.ok) return authError(r);
+    return json(200, { ok: true, message: "Your password has been changed." });
   }
 
   if (action === "reset") {

@@ -1,5 +1,5 @@
 // Staff only. Header: Authorization: Bearer <staff login token>
-// GET  /api/admin?view=orders|products|categories|reviews|coupons|settings|messages|bundles
+// GET  /api/admin?view=orders|products|categories|reviews|coupons|settings|messages|bundles|deletion_requests
 // POST /api/admin { action: "...", ... }   (see docs/API.md)
 // Roles: support can view orders and messages; owner and manager can change the shop.
 const { json, sb, base, enc, readBody, str, dbError, getStaff, log, UUID, SLUG } = require("./_lib");
@@ -27,6 +27,7 @@ async function view(name, q, role) {
     const st = ["pending", "approved", "rejected"].includes(q.status) ? "&status=eq." + q.status : "";
     return sb("/rest/v1/reviews?select=id,product_id,rating,title,body,verified_purchase,status,created_at,customer:customers(full_name)" + st + "&order=created_at.desc&limit=200");
   }
+  if (name === "deletion_requests") return sb("/rest/v1/account_deletion_requests?select=id,status,reason,requested_at,resolved_at,customer:customers(full_name,email,phone)&order=requested_at.desc&limit=200");
   if (name === "coupons") return sb("/rest/v1/coupons?select=*&order=code");
   if (name === "settings") return sb("/rest/v1/settings?select=key,value,updated_at");
   if (name === "bundles") return sb("/rest/v1/bundles?select=*,items:bundle_items(product_id,quantity)&order=sort_order");
@@ -164,6 +165,10 @@ exports.handler = async (event) => {
       const row = { code, discount_type: b.discount_type, discount_value: value, min_subtotal: num(b.min_subtotal || 0, 0, 10000000) || 0,
         max_uses: maxUses, starts_at: starts, expires_at: expires, is_active: b.is_active !== false };
       return done(await sb("/rest/v1/coupons?on_conflict=code", { method: "POST", prefer: "resolution=merge-duplicates,return=representation", body: row }), "coupon", code, row);
+    }
+    case "deletion.resolve": {
+      if (!UUID.test(b.id || "") || !["approved", "rejected", "completed"].includes(b.status)) return bad("Invalid request or status.");
+      return done(await sb("/rest/v1/account_deletion_requests?id=eq." + b.id, { method: "PATCH", prefer: "return=representation", body: { status: b.status, resolved_at: new Date().toISOString(), resolved_by: user.id } }), "deletion_request", b.id, { status: b.status });
     }
     case "settings.save": {
       if (b.key !== "shipping_fee") return bad("Only the shipping fee can be changed here.");
