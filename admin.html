@@ -22,7 +22,7 @@
   </form>
 </main>
 
-<nav class="tabs" id="tabs" hidden><button class="on" data-tab="orders">Orders</button><button data-tab="wa">WhatsApp</button></nav>
+<nav class="tabs" id="tabs" hidden><button class="on" data-tab="orders">Orders</button><button data-tab="sup">Support</button><button data-tab="wa">WhatsApp</button></nav>
 <main id="desk" hidden>
   <div id="banner"></div>
   <section class="chips" id="chips" aria-label="Order status"></section>
@@ -36,10 +36,12 @@
 </main>
 
 <main id="waDesk" hidden></main>
+<main id="supDesk" hidden class="deskwide"></main>
 
 <aside id="panel" class="panel" hidden aria-label="Order details"><div class="panelbody" id="panelBody"></div></aside>
 <div id="toast" role="status"></div>
 <script src="admin-ui.js"></script>
 <script src="admin-wa.js"></script>
+<script src="admin-sup.js"></script>
 </body>
 </html>

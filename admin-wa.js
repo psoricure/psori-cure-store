@@ -27,6 +27,7 @@
       <div class="grid2"><label>WhatsApp business number<input type="tel" id="waNum" value="+${esc(c.number)}"${dis}></label>
       <label>Fallback email (shown if WhatsApp is off)<input type="email" id="waMail" value="${esc(c.fallback_email || "")}"${dis}></label></div>
       <label>Greeting message<input type="text" id="waGreet" value="${esc(c.greeting)}"${dis}></label>
+      <label class="chk"><input type="checkbox" id="waAi" ${c.ai_reply ? "checked" : ""}${dis}> Let the AI assistant answer customer WhatsApp messages (only works when the connection shows Working and the Gemini key is set). A message from our team always stops the AI for that customer.</label>
       <label>Support hours (optional)<input type="text" id="waHours" value="${esc(c.support_hours || "")}" placeholder="Mon to Sat, 10am to 7pm"${dis}></label></div>
     <div class="box"><h2>Automatic messages (WhatsApp Business API)</h2>
       <p class="muted">These only send when the connection above shows Working, the template is approved by Meta, and the customer agreed to WhatsApp updates in their account.</p>
@@ -48,19 +49,19 @@
       if (b.id === "waSave") {
         const notify = {}, templates = {}; ["order_placed", "shipped", "delivered"].forEach((k) => { notify[k] = $(`[data-n=${k}]`).checked; templates[k] = { name: $(`[data-t=${k}]`).value.trim(), lang: $(`[data-l=${k}]`).value.trim() }; });
         $("#waErr").textContent = ""; b.disabled = true;
-        try { await A().api("admin-whatsapp", { action: "save", enabled: $("#waOn").checked, number: val("waNum"), greeting: val("waGreet"), support_hours: val("waHours"), fallback_email: val("waMail"), notify, templates }); A().toast("WhatsApp settings saved."); await load(); }
+        try { await A().api("admin-whatsapp", { action: "save", enabled: $("#waOn").checked, number: val("waNum"), greeting: val("waGreet"), support_hours: val("waHours"), fallback_email: val("waMail"), ai_reply: $("#waAi").checked, notify, templates }); A().toast("WhatsApp settings saved."); await load(); }
         catch (x) { $("#waErr").textContent = x.message; } b.disabled = false;
       } else if (b.id === "waTest") {
         b.disabled = true; try { const r = await A().api("admin-whatsapp", { action: "test", to: val("waTo"), template: val("waTpl") }); A().toast(r.ok ? "WhatsApp accepted the test message." : "Test failed: " + r.error); } catch (x) { A().toast(x.message); } b.disabled = false; await load();
       } else if (b.dataset.open) {
         const t = await A().api("admin-whatsapp?view=thread&wa_id=" + encodeURIComponent(b.dataset.open)); thread = t.wa_id;
-        $("#waThread").innerHTML = `<h2>+${esc(t.wa_id)}</h2>` + t.messages.map((m) => `<div class="msg ${m.direction}">${m.direction === "in" ? "Customer" : "Us"}: ${esc(m.body)} <span class="muted">${esc(A().when(m.created_at))}</span></div>`).join("")
+        $("#waThread").innerHTML = `<h2>+${esc(t.wa_id)}</h2>` + t.messages.map((m) => `<div class="msg ${m.direction}">${m.direction === "in" ? "Customer" : m.staff === "AI assistant" ? "AI assistant" : "Team"}: ${esc(m.body)} <span class="muted">${esc(A().when(m.created_at))}</span></div>`).join("")
           + `<label>Reply (allowed within 24 hours of their last message)<textarea id="waRep" rows="3" maxlength="1000"></textarea></label><div><button class="btn small" id="waSend">Send reply</button> <a class="btn small ghost" target="_blank" rel="noopener" href="https://wa.me/${esc(t.wa_id)}">Open in WhatsApp</a></div>`;
       } else if (b.id === "waSend") {
         b.disabled = true; try { await A().api("admin-whatsapp", { action: "reply", wa_id: thread, body: val("waRep") }); A().toast("Reply sent."); } catch (x) { A().toast(x.message); } b.disabled = false;
       }
     } catch (x) { A().toast(x.message); }
   });
-  window.PCWa = { show(on) { box.hidden = !on; $("#desk").hidden = on; document.querySelectorAll("#tabs button").forEach((t) => t.classList.toggle("on", (t.dataset.tab === "wa") === on)); if (on) load(); } };
-  $("#tabs").addEventListener("click", (e) => { const t = e.target.closest("button"); if (t) PCWa.show(t.dataset.tab === "wa"); });
+  window.PCWa = { show(on, keepDesk) { box.hidden = !on; $("#desk").hidden = on || !!keepDesk; document.querySelectorAll("#tabs button").forEach((t) => t.classList.toggle("on", (t.dataset.tab === "wa") === on && !keepDesk)); if (on) load(); } };
+  $("#tabs").addEventListener("click", (e) => { const t = e.target.closest("button"); if (!t) return; const n = t.dataset.tab; PCWa.show(n === "wa", n === "sup"); if (window.PCSup) PCSup.show(n === "sup"); document.querySelectorAll("#tabs button").forEach((x) => x.classList.toggle("on", x === t)); });
 })();

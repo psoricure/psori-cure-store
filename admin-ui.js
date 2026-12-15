@@ -32,7 +32,7 @@
   }
 
   // ---------- login ----------
-  function signOut(msg) { session = null; store.set("pc_staff", null); role = ""; $("#desk").hidden = true; $("#waDesk").hidden = true; $("#tabs").hidden = true; $("#panel").hidden = true; $("#login").hidden = false; $("#logout").hidden = true; $("#who").textContent = ""; $("#loginErr").textContent = msg || ""; }
+  function signOut(msg) { session = null; store.set("pc_staff", null); role = ""; $("#desk").hidden = true; $("#waDesk").hidden = true; if ($("#supDesk")) $("#supDesk").hidden = true; $("#tabs").hidden = true; $("#panel").hidden = true; $("#login").hidden = false; $("#logout").hidden = true; $("#who").textContent = ""; $("#loginErr").textContent = msg || ""; }
   $("#loginForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const f = new FormData(e.target), btn = e.target.querySelector("button"); btn.disabled = true; $("#loginErr").textContent = "";

@@ -316,7 +316,7 @@
 
   var box = document.createElement("div"); box.id = "pcChat"; box.hidden = true; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "Chat");
   box.innerHTML = '<div class="ch"><span id="pcT">' + L.en.title + '</span><button type="button" id="pcX" aria-label="Close">×</button></div><div class="cm" id="pcM" aria-live="polite"></div><div class="cc" id="pcC"></div>' +
-    '<form id="pcF"><input id="pcI" autocomplete="off" maxlength="300" placeholder="' + L.en.ph + '" aria-label="Your message"><button type="submit">' + L.en.send + '</button></form><a class="cw" id="pcW" target="_blank" rel="noopener">' + L.en.wa + '</a>';
+    '<form id="pcF"><input id="pcI" autocomplete="off" maxlength="500" placeholder="' + L.en.ph + '" aria-label="Your message"><button type="submit">' + L.en.send + '</button></form><a class="cw" id="pcW" target="_blank" rel="noopener">' + L.en.wa + '</a>';
   document.body.appendChild(box);
   var M = box.querySelector("#pcM"), I = box.querySelector("#pcI"), C = box.querySelector("#pcC");
   box.querySelector("#pcW").href = waLink();
@@ -330,7 +330,7 @@
     M.appendChild(d);
   }
   function chips(S, q, code) {
-    C.innerHTML = ""; S.chips.forEach(function (c, i) { var b = document.createElement("button"); b.type = "button"; b.textContent = c; b.onclick = function () { if (code) show(c, viaEnglish(CHIPEN[i], code, products())); else ask(q[i]); }; C.appendChild(b); });
+    C.innerHTML = ""; S.chips.forEach(function (c, i) { var b = document.createElement("button"); b.type = "button"; b.textContent = c; b.onclick = function () { if (window.PCAI && PCAI.on()) ask(c); else if (code) show(c, viaEnglish(CHIPEN[i], code, products())); else ask(q[i]); }; C.appendChild(b); });
   }
   function ui(S, rtl) { box.querySelector("#pcT").textContent = S.title; I.placeholder = S.ph; box.querySelector("form button").textContent = S.send; box.querySelector("#pcW").textContent = S.wa; box.dir = rtl ? "rtl" : "ltr"; }
   var busy = false;
@@ -349,6 +349,7 @@
   }
   function ask(txt) {
     txt = String(txt || "").trim(); if (!txt || busy) return;
+    if (window.PCAI && PCAI.on()) return PCAI.ask(txt); // real AI assistant (needs the server key); otherwise the built-in answers below
     show(txt, replyAny(txt, products()), needsMT(txt));
   }
   function open(show) {
@@ -358,6 +359,11 @@
   box.querySelector("#pcX").onclick = function () { open(false); };
   box.querySelector("#pcF").onsubmit = function (e) { e.preventDefault(); ask(I.value); };
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !box.hidden) open(false); });
+
+  // hooks for the AI layer (ai-chat-ui.js)
+  window.PCChat = { box: box, M: M, I: I, C: C, products: products, say: say, card: function (p) { card(p, L.en); }, fallback: function (t) { return replyAny(t, products()); }, open: open,
+    busy: function (v) { if (v !== undefined) busy = v; return busy; }, hello: function () { return L.en.hello; } };
+  document.head.appendChild(Object.assign(document.createElement("script"), { src: "ai-chat-ui.js" }));
 
   var btn = document.getElementById("aiBtn");
   if (btn) { btn.textContent = "Ask us"; btn.onclick = function (e) { if (e && e.preventDefault) e.preventDefault(); var old = document.getElementById("aiPanel"); if (old) old.hidden = true; open(box.hidden); }; }

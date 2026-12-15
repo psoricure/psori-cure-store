@@ -174,7 +174,9 @@
     const last = (A.orders || [])[0] ? A.orders[0].order_number : "";
     return `<p>Need help with an order or a product? Message us on WhatsApp, or send a message through the contact form.</p>
       <div class="btnrow"><button class="btn" data-supportform>Send us a message</button>${WA_ON ? `<a class="btn ghost" target="_blank" rel="noopener" href="${wa("Hello PSORI CURE! I need help with my account" + (last ? " (latest order " + last + ")" : "") + ".")}">Chat on WhatsApp</a>` : ""}</div>
-      <h4 class="wahead">What do you need help with?</h4>${waHelp(last)}`;
+      <h4 class="wahead">What do you need help with?</h4>${waHelp(last)}
+      <h4 class="wahead">Your chat history</h4><p class="fine">Chats with our assistant are saved only if you tick "Save this chat". You can view or delete them here.</p>
+      <div class="btnrow"><button class="btn ghost" data-ai-hist>View saved chats</button><button class="btn ghost" data-ai-forget>Delete saved chats</button></div><div id="aiHist"></div>`;
   }
 
 
