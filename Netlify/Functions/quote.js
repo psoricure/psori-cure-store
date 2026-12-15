@@ -1,5 +1,6 @@
 // Checks the cart and a coupon before ordering. Prices, stock and discount come from the database. Saves nothing.
 const { json, rpc, readBody, str, dbError, allowed, tooMany, UUID, SLUG } = require("./_lib");
+const { applyShipping, rates, CURRENCIES } = require("./_checkout");
 
 exports.handler = async (event) => {
   if (event.httpMethod !== "POST") return json(405, { error: "Method not allowed." });
@@ -15,5 +16,14 @@ exports.handler = async (event) => {
   }
   if (!(await allowed(event, "quote", 60, 600))) return tooMany();
   const r = await rpc("quote_order", { p: { items, coupon_code: str(b.coupon_code, 30) } });
-  return r.ok ? json(200, r.data) : dbError(r);
+  if (!r.ok) return dbError(r);
+  // delivery and tax come from our shipping tables (country, city, free-shipping limit); everything is checked here on the server
+  const q = await applyShipping(r.data, { country: str(b.country, 2), city: str(b.city, 80) });
+  const cur = str(b.currency, 3).toUpperCase();
+  if (cur && cur !== "PKR" && CURRENCIES.includes(cur)) {
+    const fx = await rates();
+    if (fx && fx.rates[cur]) q.display = { currency: cur, rate: fx.rates[cur], total: Math.round(q.total * fx.rates[cur] * 100) / 100, updated_utc: fx.updated_utc };
+  }
+  delete q.shipping;
+  return json(200, q);
 };
