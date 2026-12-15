@@ -4,7 +4,12 @@ const REVIEWS = []; // filled from the database (approved reviews only)
 const MAX_QTY = 20; // most of one product per order (the server uses the same limit)
 // ================================
 const $ = s => document.querySelector(s);
-const money = n => "PKR " + Number(n).toLocaleString("en-PK", { maximumFractionDigits: 2 });
+const moneyP = n => "PKR " + Number(n).toLocaleString("en-PK", { maximumFractionDigits: 2 }); // always PKR (what the customer is charged)
+// Display currency: prices are always stored and charged in PKR; other currencies are shown at the latest exchange rate.
+const FXS = { code: "PKR", rates: { PKR: 1 }, updated: "", source: "" };
+const CUR_LIST = ["PKR", "USD", "EUR", "GBP", "AED", "SAR", "CAD", "AUD"];
+const money = n => { const v = Number(n), r = FXS.rates[FXS.code];
+  return FXS.code === "PKR" || !r ? moneyP(v) : FXS.code + " " + (v * r).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const stars = n => "★★★★★".slice(0, n) + "☆☆☆☆☆".slice(0, 5 - n);
 const wa = (text) => "https://wa.me/" + WHATSAPP_NUMBER + "?text=" + encodeURIComponent(text);
@@ -74,17 +79,28 @@ function renderReviews(){
 
 // ===== Cart, checkout and order success (all inside the cart drawer) =====
 let view = "cart", quote = null, quoteErr = "", lastOrder = null;
+let SHIP = { online_payments: false, countries: [{ code: "PK", name: "Pakistan" }], cities: [] };
+let dest = Object.assign({ country: "PK", city: "" }, store.get("pc_dest", {}));
+const fxNote = () => FXS.code !== "PKR" && FXS.rates[FXS.code]
+  ? `<p class="fine">Prices in ${FXS.code} are estimates at today's exchange rate${FXS.updated ? " (updated " + esc(FXS.updated) + ")" : ""}. You are charged in PKR.</p>` : "";
 const count = () => cart.reduce((s,i)=>s+i.qty,0);
 
 function totalsHTML(){
   if (quoteErr) return `<div class="sum"><p class="err">${esc(quoteErr)}</p></div>`;
   if (!quote) return `<div class="sum"><p class="fine">Checking today's prices…</p></div>`;
+  const q = quote;
   return `<div class="sum">
-    <div><span>Subtotal</span><span>${money(quote.subtotal)}</span></div>
-    ${Number(quote.bundle_discount) ? `<div class="disc"><span>Bundle savings${(quote.bundles||[]).length ? " (" + esc(quote.bundles.map(b => b.name).join(", ")) + ")" : ""}</span><span>− ${money(quote.bundle_discount)}</span></div>` : ""}
-    ${Number(quote.discount) ? `<div class="disc"><span>Coupon (${esc(quote.coupon_code)})</span><span>− ${money(quote.discount)}</span></div>` : ""}
-    <div><span>Delivery</span><span>${Number(quote.shipping_fee) ? money(quote.shipping_fee) : "Free"}</span></div>
-    <div class="grand"><span>Total</span><span>${money(quote.total)}</span></div></div>`;
+    <div><span>Subtotal</span><span>${money(q.subtotal)}</span></div>
+    ${Number(q.bundle_discount) ? `<div class="disc"><span>Bundle savings${(q.bundles||[]).length ? " (" + esc(q.bundles.map(b => b.name).join(", ")) + ")" : ""}</span><span>− ${money(q.bundle_discount)}</span></div>` : ""}
+    ${Number(q.discount) ? `<div class="disc"><span>Coupon (${esc(q.coupon_code)})</span><span>− ${money(q.discount)}</span></div>` : ""}
+    <div><span>Delivery${q.est_delivery ? ` <small class="fine">· ${esc(q.est_delivery)}</small>` : ""}</span><span>${q.shipping_error ? "—" : Number(q.shipping_fee) ? money(q.shipping_fee) : "Free"}</span></div>
+    ${Number(q.tax) ? `<div><span>${esc(q.tax_label || "Tax")}</span><span>${money(q.tax)}</span></div>` : ""}
+    <div class="grand"><span>Total</span><span>${money(q.total)}</span></div></div>
+    ${q.shipping_error ? `<p class="err">${esc(q.shipping_error)}</p>` : ""}
+    ${Number(q.away_from_free) > 0 ? `<p class="fine">Add ${money(q.away_from_free)} more for free delivery.</p>` : ""}
+    ${q.customs_note ? `<p class="fine"><strong>Customs and import duties:</strong> ${esc(q.customs_note)}</p>` : ""}
+    ${q.restriction_note ? `<p class="fine"><strong>Shipping note:</strong> ${esc(q.restriction_note)}</p>` : ""}
+    ${FXS.code !== "PKR" && FXS.rates[FXS.code] ? `<p class="fine">Charged in PKR: <strong>${moneyP(q.total)}</strong></p>` : ""}${fxNote()}`;
 }
 const couponHTML = () => `<div class="couponrow"><input id="couponIn" placeholder="Coupon code" autocomplete="off" maxlength="30" value="${esc(coupon)}" aria-label="Coupon code">
   <button type="button" class="btn ghost" data-coupon>${coupon ? "Update" : "Apply"}</button>${coupon ? '<button type="button" class="link" data-uncoupon>Remove</button>' : ""}</div>
@@ -107,7 +123,7 @@ function renderCart(){
     <div class="end"><span class="price">${money(i.price * i.qty)}</span><button class="link rm" data-remove="${esc(i.id)}" aria-label="Remove ${esc(i.name)}">Remove</button></div></div>`; }).join("")
     + `<button class="link clear" data-clear>Remove all products</button>${couponHTML()}<div id="sumBox">${totalsHTML()}</div>
     <button class="btn" style="width:100%" data-checkout ${quoteErr ? "disabled" : ""}>Checkout</button>
-    <p class="fine">Cash on delivery. Prices, savings and delivery are confirmed by our system before you order.</p>`;
+    <p class="fine">Prices, savings, delivery and tax are confirmed by our system before you order.</p>`;
 }
 
 let quoteTimer, quoteSeq = 0;
@@ -117,7 +133,7 @@ function refreshQuote(){
   quoteTimer = setTimeout(async () => {
     const seq = ++quoteSeq;
     try {
-      const q = await api("quote", { items: cart.map(i => ({ product_id: i.id, quantity: i.qty })), coupon_code: coupon });
+      const q = await api("quote", { items: cart.map(i => ({ product_id: i.id, quantity: i.qty })), coupon_code: coupon, country: dest.country, city: dest.city, currency: FXS.code });
       if (seq !== quoteSeq) return;
       quote = q; quoteErr = "";
       // the database is the source of truth: update shown prices if they changed
@@ -128,6 +144,7 @@ function refreshQuote(){
     const box = $("#sumBox"); if (box) box.innerHTML = totalsHTML();
     const msg = $("#couponMsg"); if (msg && coupon) { msg.textContent = quote ? (quote.coupon_error || "Coupon applied.") : ""; msg.className = "fine " + (quote && quote.coupon_error ? "err" : "okmsg"); }
     const go = document.querySelector("[data-checkout]"); if (go) go.disabled = !!quoteErr;
+    const pb = $("#placeBtn"); if (pb) pb.disabled = !quote || !!(quote && quote.shipping_error);
     if (view === "cart") renderCartLinesOnly();
   }, 250);
 }
@@ -142,17 +159,33 @@ function renderCheckout(){
     <div class="sum">${cart.map(l => `<div><span>${esc(l.name)} × ${l.qty}</span><span>${money(l.price * l.qty)}</span></div>`).join("")}</div>
     ${couponHTML()}
     <div id="sumBox">${totalsHTML()}</div>
-    <h4>Delivery details</h4>
+    <h4>Contact details</h4>
     <label>Full name<input name="name" required maxlength="100" autocomplete="name"></label>
-    <label>Phone (WhatsApp)<input name="phone" required maxlength="20" inputmode="tel" autocomplete="tel" placeholder="03XX XXXXXXX"></label>
+    <label>Phone (WhatsApp)<input name="phone" required maxlength="20" inputmode="tel" autocomplete="tel" placeholder="03XX XXXXXXX or +country code"></label>
     <label>Email (optional)<input name="email" type="email" maxlength="120" autocomplete="email"></label>
+    <h4>Delivery address</h4>
+    <label>Country<select name="country" id="coCountry">${SHIP.countries.map(c => `<option value="${esc(c.code)}"${c.code === dest.country ? " selected" : ""}>${esc(c.name)}</option>`).join("")}</select></label>
     <label>Full address<input name="line1" required maxlength="200" autocomplete="street-address" placeholder="House, street, area"></label>
-    <div class="two"><label>City<input name="city" required maxlength="80" autocomplete="address-level2"></label>
-    <label>Province<input name="province" maxlength="80" autocomplete="address-level1"></label></div>
+    <div class="two"><label>City<input name="city" id="coCity" required maxlength="80" autocomplete="address-level2" list="cityList" value="${esc(dest.city)}"><datalist id="cityList">${dest.country === "PK" ? SHIP.cities.map(c => `<option value="${esc(c)}">`).join("") : ""}</datalist></label>
+    <label>Province / state<input name="province" maxlength="80" autocomplete="address-level1"></label></div>
     <label>Postal code (optional)<input name="postal_code" maxlength="12" autocomplete="postal-code"></label>
+    <label class="chk"><input type="checkbox" name="bill_same" id="billSame" checked> Billing address is the same as delivery</label>
+    <div id="billBox" hidden>
+      <h4>Billing address</h4>
+      <label>Name on billing<input name="bill_name" maxlength="100" autocomplete="billing name"></label>
+      <label>Address<input name="bill_line1" maxlength="200" autocomplete="billing street-address"></label>
+      <div class="two"><label>City<input name="bill_city" maxlength="80" autocomplete="billing address-level2"></label>
+      <label>Province / state<input name="bill_province" maxlength="80" autocomplete="billing address-level1"></label></div>
+      <div class="two"><label>Postal code<input name="bill_postal_code" maxlength="12" autocomplete="billing postal-code"></label>
+      <label>Country<select name="bill_country">${SHIP.countries.map(c => `<option value="${esc(c.code)}"${c.code === dest.country ? " selected" : ""}>${esc(c.name)}</option>`).join("")}</select></label></div>
+    </div>
     <label>Order notes (optional)<textarea name="notes" maxlength="300" rows="2"></textarea></label>
     <input name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
-    <div class="pay"><strong>Payment:</strong> Cash on delivery. You pay when your order arrives.</div>
+    <h4>Payment</h4>
+    <div class="payopts">
+      <label class="opt"><input type="radio" name="pay" value="cod" checked> <span><strong>Cash on delivery</strong><small>Pay in cash when your order arrives.</small></span></label>
+      <label class="opt${SHIP.online_payments ? "" : " off"}"><input type="radio" name="pay" value="online" ${SHIP.online_payments ? "" : "disabled"}> <span><strong>Pay online</strong><small>${SHIP.online_payments ? "Cards and wallets, on our payment partner's secure page. We never see or store your card details." : "Card and wallet payments will open here soon."}</small></span></label>
+    </div>
     <p id="coErr" class="err" role="alert"></p>
     <button class="btn" style="width:100%" type="submit" id="placeBtn">Place order</button>
   </form>`;
@@ -160,8 +193,14 @@ function renderCheckout(){
   if (me) { fill("name", me.name); fill("phone", me.phone); fill("email", me.email);
     const a = (window.PC_AUTH.addresses || []).find(x => x.is_default) || (window.PC_AUTH.addresses || [])[0];
     if (a) { fill("line1", a.line1); fill("city", a.city); fill("province", a.province); fill("postal_code", a.postal_code); } }
-  Object.entries(keep).forEach(([k, v]) => fill(k, v));
+  Object.entries(keep).forEach(([k, v]) => { if (k === "pay" || k === "bill_same") return; fill(k, v); });
+  if (keep.pay === "online" && SHIP.online_payments) { const r = document.querySelector('#coForm [name="pay"][value="online"]'); if (r) r.checked = true; }
+  const bs = $("#billSame"); if (bs) { if (keep.bill_same === undefined && Object.keys(keep).length) {} bs.onchange = () => { $("#billBox").hidden = bs.checked; }; }
+  const cc = $("#coCountry"), cy = $("#coCity");
+  const sync = () => { dest = { country: cc.value, city: cy.value.trim() }; store.set("pc_dest", dest); const dl = $("#cityList"); if (dl) dl.innerHTML = dest.country === "PK" ? SHIP.cities.map(c => `<option value="${esc(c)}">`).join("") : ""; quote = null; const box = $("#sumBox"); if (box) box.innerHTML = totalsHTML(); refreshQuote(); };
+  cc.onchange = sync; cy.onchange = sync; cy.oninput = () => { clearTimeout(sync.t); sync.t = setTimeout(sync, 500); };
   $("#coForm").onsubmit = placeOrder;
+  if (!quote) refreshQuote();
 }
 
 function startCheckout(){ if (!cart.length) return; view = "checkout"; renderCart(); refreshQuote(); }
@@ -174,14 +213,20 @@ async function placeOrder(e){
   if (!/^\+?[0-9 -]{10,18}$/.test(v("phone"))) return err.textContent = "Please enter a valid phone number, e.g. 0300 1234567.";
   if (v("line1").length < 5) return err.textContent = "Please enter your full delivery address.";
   if (v("city").length < 2) return err.textContent = "Please enter your city.";
-  const btn = $("#placeBtn"); btn.disabled = true; btn.textContent = "Placing your order…";
+  if (quote && quote.shipping_error) return err.textContent = quote.shipping_error;
+  const online = v("pay") === "online";
+  const same = !!f.get("bill_same");
+  if (!same && (v("bill_line1").length < 5 || v("bill_city").length < 2)) return err.textContent = "Please enter your full billing address, or tick “same as delivery”.";
+  const btn = $("#placeBtn"); btn.disabled = true; btn.textContent = online ? "Opening secure payment…" : "Placing your order…";
   try {
     const r = await api("create-order", {
       customer: { name: v("name"), phone: v("phone"), email: v("email") },
-      address: { line1: v("line1"), city: v("city"), province: v("province"), postal_code: v("postal_code") },
-      items: cart.map(i => ({ product_id: i.id, quantity: i.qty })), payment_method: "cod",
+      address: { line1: v("line1"), city: v("city"), province: v("province"), postal_code: v("postal_code"), country: v("country") },
+      billing: same ? { same: true } : { same: false, name: v("bill_name"), line1: v("bill_line1"), city: v("bill_city"), province: v("bill_province"), postal_code: v("bill_postal_code"), country: v("bill_country") },
+      items: cart.map(i => ({ product_id: i.id, quantity: i.qty })), payment_method: online ? "online" : "cod", currency: FXS.code,
       coupon_code: coupon, notes: v("notes"), website: v("website") });
     lastOrder = { ...r, name: v("name"), phone: v("phone") };
+    if (r.payment_url) { cart = []; coupon = ""; quote = null; save(); window.location.href = r.payment_url; return; }
     cart = []; coupon = ""; quote = null; save(); view = "success"; renderCart();
     window.dispatchEvent(new Event("order:placed"));
   } catch (ex) { err.textContent = ex.message; btn.disabled = false; btn.textContent = "Place order"; }
@@ -196,7 +241,13 @@ function renderSuccess(){
     <div class="ordno"><span>Order number</span><strong>${esc(o.order_number)}</strong></div>
     <div class="sum">${Number(o.bundle_discount) ? `<div class="disc"><span>Bundle savings</span><span>− ${money(o.bundle_discount)}</span></div>` : ""}
     ${Number(o.discount) ? `<div class="disc"><span>Coupon</span><span>− ${money(o.discount)}</span></div>` : ""}
-    <div class="grand"><span>Total to pay on delivery</span><span>${money(o.total || 0)}</span></div></div>
+    ${Number(o.shipping_fee) ? `<div><span>Delivery</span><span>${money(o.shipping_fee)}</span></div>` : `<div><span>Delivery</span><span>Free</span></div>`}
+    ${Number(o.tax) ? `<div><span>${esc(o.tax_label || "Tax")}</span><span>${money(o.tax)}</span></div>` : ""}
+    <div class="grand"><span>${o.payment_method === "online" ? "Total" : "Total to pay on delivery"}</span><span>${money(o.total || 0)}</span></div></div>
+    ${FXS.code !== "PKR" && FXS.rates[FXS.code] ? `<p class="fine">Charged in PKR: <strong>${moneyP(o.total || 0)}</strong></p>` : ""}
+    ${o.est_delivery ? `<p class="fine">Estimated delivery: ${esc(o.est_delivery)}</p>` : ""}
+    ${o.payment_error ? `<p class="err">${esc(o.payment_error)}</p>` : ""}
+    ${o.customs_note ? `<p class="fine"><strong>Customs and import duties:</strong> ${esc(o.customs_note)}</p>` : ""}
     <p class="fine">Please save your order number. We will contact you on WhatsApp to confirm your order.</p>
     <a class="btn" style="width:100%;text-align:center" target="_blank" rel="noopener" href="${wa("Hello PSORI CURE, I just placed order " + (o.order_number || "") + ".")}">Confirm on WhatsApp</a>
     <a class="btn ghost" style="width:100%;text-align:center" href="index.html#track" data-close>Track your order</a>
@@ -270,8 +321,9 @@ if (tf) tf.onsubmit = async e => {
     const label = { pending: "Received", confirmed: "Confirmed", packed: "Packed", shipped: "Shipped", delivered: "Delivered", cancelled: "Cancelled", returned: "Returned" };
     out.innerHTML = `<div class="sum"><div><span>Order</span><strong>${esc(o.order_number)}</strong></div>
       <div><span>Status</span><strong>${esc(label[o.status] || o.status)}</strong></div>
-      <div><span>Payment</span><span>${o.payment_status === "paid" ? "Paid" : "Cash on delivery"}</span></div>
-      <div><span>Total</span><span>${money(o.total)}</span></div>
+      <div><span>Payment</span><span>${o.payment_status === "paid" ? "Paid online" : o.payment_provider ? "Online payment, awaiting confirmation" : "Cash on delivery"}</span></div>
+      ${o.est_delivery ? `<div><span>Estimated delivery</span><span>${esc(o.est_delivery)}</span></div>` : ""}
+      <div><span>Total</span><span>${moneyP(o.total)}</span></div>
       ${o.courier ? `<div><span>Courier</span><span>${esc(o.courier)}${o.tracking_number ? " · " + esc(o.tracking_number) : ""}</span></div>` : ""}</div>`;
   } catch (ex) { out.className = "result err"; out.textContent = ex.message; }
   btn.disabled = false;
@@ -297,4 +349,31 @@ Promise.all([productsReady, new Promise(r => window.addEventListener("load", () 
 });
 // never keep the loading screen longer than 4 seconds
 setTimeout(() => { const l = $("#loader"); if (l && !l.classList.contains("done")) { renderProducts(); l.classList.add("done"); } }, 4000);
+// ===== Delivery countries, payment options and currency =====
+(function(){
+  const sel = document.createElement("select"); sel.id = "curSel"; sel.className = "cur-sel"; sel.setAttribute("aria-label", "Currency");
+  sel.innerHTML = CUR_LIST.map(c => `<option value="${c}">${c}</option>`).join("");
+  const wanted = String(store.get("pc_cur", "PKR") || "PKR"); if (CUR_LIST.includes(wanted)) sel.value = wanted;
+  const cartBtn = $("#cartOpen"); if (cartBtn && cartBtn.parentNode) cartBtn.parentNode.insertBefore(sel, cartBtn);
+  const fmtUp = iso => { try { const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "UTC", timeZoneName: "short" }); } catch (e) { return ""; } };
+  const rerender = () => { try { renderProducts(); } catch (e) {} try { renderCart(); } catch (e) {} window.dispatchEvent(new Event("currency:changed")); };
+  const useRates = fx => { if (!fx || !fx.rates) return;
+    FXS.rates = fx.rates; FXS.updated = fmtUp(fx.updated_utc); FXS.source = fx.source || "";
+    FXS.code = (CUR_LIST.includes(wanted) && fx.rates[wanted]) ? wanted : "PKR"; sel.value = FXS.code;
+    [...sel.options].forEach(o => { o.disabled = !fx.rates[o.value]; });
+    const f = $("footer small"); if (f && !$("#fxStamp") && fx.updated_utc) { const sp = document.createElement("span"); sp.id = "fxStamp"; sp.className = "fx-stamp"; sp.innerHTML = ` · Exchange rates by <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">ExchangeRate-API</a>, updated ${esc(FXS.updated)}.`; f.appendChild(sp); }
+    if (FXS.code !== "PKR") rerender(); };
+  sel.onchange = () => { if (!FXS.rates[sel.value]) { sel.value = FXS.code; return toast("Exchange rates are not available right now."); }
+    FXS.code = sel.value; store.set("pc_cur", FXS.code); rerender(); refreshQuote(); toast("Prices shown in " + FXS.code + (FXS.code === "PKR" ? "." : ". You are charged in PKR.")); };
+  window.fxReady = Promise.race([api("shipping-info").then(d => { SHIP = Object.assign(SHIP, d || {}); if (!SHIP.countries.find(c => c.code === dest.country)) dest.country = "PK"; useRates(d && d.fx); if (view === "checkout") renderCart(); }).catch(() => {}), new Promise(r => setTimeout(r, 2500))]);
+  // coming back from the payment page
+  const qs = new URLSearchParams(location.search), pay = qs.get("payment"), ord = (qs.get("order") || "").replace(/[^A-Za-z0-9-]/g, "");
+  if (pay) {
+    const msg = pay === "success" ? "Payment received for order " + ord + ". Thank you! We will contact you on WhatsApp to confirm."
+      : pay === "cancelled" ? "Payment was cancelled. Order " + ord + " is saved. Message us on WhatsApp if you would like to pay another way."
+      : "We could not confirm your payment" + (ord ? " for order " + ord : "") + ". If money was deducted, please message us on WhatsApp with your order number.";
+    window.addEventListener("load", () => setTimeout(() => toast(msg), 600));
+    try { history.replaceState(null, "", location.pathname + (location.hash || "")); } catch (e) {}
+  }
+})();
 document.head.appendChild(Object.assign(document.createElement("script"),{src:"chatbot.js"}));
