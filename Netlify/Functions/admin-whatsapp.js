@@ -27,7 +27,7 @@ exports.handler = async (event) => {
     if (q.view === "thread") {
       const id = wa.normNumber(q.wa_id);
       if (!id) return bad("Invalid number.");
-      const r = await sb("/rest/v1/whatsapp_messages?select=direction,body,created_at,status&wa_id=eq." + enc(id) + "&order=created_at.asc&limit=100");
+      const r = await sb("/rest/v1/whatsapp_messages?select=direction,body,created_at,status,staff&wa_id=eq." + enc(id) + "&order=created_at.asc&limit=100");
       return json(200, { wa_id: id, messages: rows(r) });
     }
     const c = await wa.getConfig();
@@ -46,7 +46,7 @@ exports.handler = async (event) => {
     if (!number) return bad("Please enter a valid WhatsApp number with country code, for example +92 370 1242646.");
     const email = str(b.fallback_email, 120);
     if (email && !/^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/.test(email)) return bad("Please enter a valid email address for the fallback contact.");
-    const next = { ...cur, enabled: b.enabled !== false, number, greeting: str(b.greeting, 200) || wa.defaults().greeting, support_hours: str(b.support_hours, 120), fallback_email: email,
+    const next = { ...cur, enabled: b.enabled !== false, number, greeting: str(b.greeting, 200) || wa.defaults().greeting, support_hours: str(b.support_hours, 120), fallback_email: email, ai_reply: b.ai_reply === true,
       notify: { ...cur.notify }, templates: { ...cur.templates } };
     for (const k of wa.KINDS) {
       next.notify[k] = !!(b.notify && b.notify[k]);

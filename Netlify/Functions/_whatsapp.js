@@ -12,7 +12,7 @@ const TEMPLATE = /^[a-z0-9_]{1,100}$/;
 const LANG = /^[a-z]{2}(_[A-Z]{2})?$/;
 
 const defaults = () => ({
-  enabled: true, number: DEFAULT_NUMBER, greeting: DEFAULT_GREETING, support_hours: "", fallback_email: "",
+  enabled: true, number: DEFAULT_NUMBER, greeting: DEFAULT_GREETING, support_hours: "", fallback_email: "", ai_reply: false,
   notify: { order_placed: false, shipped: false, delivered: false },
   templates: { order_placed: { name: "", lang: "en" }, shipped: { name: "", lang: "en" }, delivered: { name: "", lang: "en" } },
   last_test: null
