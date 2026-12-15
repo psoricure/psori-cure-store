@@ -87,7 +87,9 @@
   };
 
   // ---------- language ----------
-  var RU_WORDS = /(^|\s)(kya|kaise|kaisay|kaisi|hai|hain|ho|hoga|mujhe|mujhay|mjhe|chahiye|chahye|chahiyay|kharish|khujli|baal|qeemat|keemat|kitna|kitni|kitne|nahi|nahin|shukriya|aap|ap|ka|ki|ke|mein|se|ko|lagana|lagaun|istemal|istamal|nahana|khushk|khushki|jild|chehra|daane|dane|kab|kahan|bhi|aur|bata|batao|bataiye|dawa|assalam|salam|aoa)(\s|$)/;
+  var RU_STRONG = /(^|\s)(kya|kaise|kaisay|kaisi|hai|hain|hoga|mujhe|mujhay|mjhe|chahiye|chahye|chahiyay|kharish|khujli|baal|qeemat|keemat|kitna|kitni|kitne|nahi|nahin|shukriya|aap|lagana|lagaun|istemal|istamal|nahana|khushk|khushki|jild|chehra|daane|bata|batao|bataiye|assalam|salam|aoa)(\s|$)/;
+  var RU_WEAK = /(^|\s)(ho|ka|ki|ke|mein|se|ko|ap|aur|bhi|kab|kahan|dane|dawa)(?=\s|$)/g;
+  var RU_WORDS = { test: function (t) { return RU_STRONG.test(t) || (t.match(RU_WEAK) || []).length >= 2; } };
   function detect(t) {
     if (/[\u4e00-\u9fff]/.test(t)) return "zh";
     if (/[\u0600-\u06FF]/.test(t)) return "ur";
@@ -99,7 +101,8 @@
 
 
   // ---------- other languages: translate -> answer in English -> translate back ----------
-  var ENG = /(^|[^a-z])(the|is|are|do|does|did|can|could|would|how|what|where|when|why|which|who|my|your|you|me|we|i|it|to|of|in|on|for|with|have|has|need|want|please|price|prices|cost|oil|mask|naval|navel|psoriolio|fuller|fullers|soaking|solution|itch|itching|itchy|scalp|dry|skin|face|bath|delivery|shipping|order|track|stock|cod|cash|hi|hello|hey|thanks|thank|ok|okay|help|product|products|best|good|buy|cart|whatsapp)([^a-z]|$)/;
+  var ENG = /(^|[^a-z])(the|is|are|does|did|can|could|would|how|what|where|when|why|which|who|my|your|you|we|with|have|has|need|want|please|hi|hello|hey|thanks|thank|ok|okay|help|best|good|buy)([^a-z]|$)/;
+  var ENG_DOMAIN = /(^|[^a-z])(price|prices|cost|oil|mask|naval|navel|psoriolio|fuller|fullers|soaking|solution|itch|itching|itchy|scalp|dry|skin|face|bath|delivery|shipping|track|stock|cod|cash|product|products|cart|whatsapp)([^a-z]|$)/;
   var URDU_ONLY = /[ٹڈڑںےہھۓ]/;
   function needsMT(raw) {
     var t = norm(raw);
@@ -108,6 +111,7 @@
     if (/[\u0600-\u06FF]/.test(t)) return !URDU_ONLY.test(t);          // Arabic script: Urdu has own letters, else Arabic/Persian...
     if (/[^\u0000-\u024F\s\u2000-\u2BFF\uD800-\uDFFF]/.test(t)) return true; // any other script
     if (RU_WORDS.test(t) || ENG.test(t)) return false;
+    if (ENG_DOMAIN.test(t) && t.split(" ").length <= 2) return false;   // short product words like "price" or "naval oil"
     return true;                                                  // Latin text with no English / Roman Urdu word (Italian, Turkish, Spanish...)
   }
   var SCRIPTS = [[/[\u0400-\u04FF]/, "ru"], [/[\u0370-\u03FF]/, "el"], [/[\u0590-\u05FF]/, "he"], [/[\u0600-\u06FF]/, "ar"], [/[\u3040-\u30FF]/, "ja"], [/[\uAC00-\uD7AF]/, "ko"], [/[\u0E00-\u0E7F]/, "th"], [/[\u0900-\u097F]/, "hi"], [/[\u0980-\u09FF]/, "bn"]];
@@ -132,13 +136,35 @@
       return mt(ln, "en", to).then(function (o) { return o.text; }).catch(function () { return ln; });
     })).then(function (a) { return a.join("\n"); });
   }
+
+  var LOCAL = {
+    it: { view: "Visualizza", add: "Aggiungi al carrello", out: "Esaurito", wa: "Chatta su WhatsApp", title: "Chatta con noi", ph: "Scrivi la tua domanda…", send: "Invia", trackBtn: "Traccia il tuo ordine", chips: ["Pelle che prude", "Prezzi", "Spedizione", "Traccia il tuo ordine"] },
+    es: { view: "Ver", add: "Añadir al carrito", out: "Agotado", wa: "Chatear por WhatsApp", title: "Chatea con nosotros", ph: "Escribe tu pregunta…", send: "Enviar", trackBtn: "Rastrear mi pedido", chips: ["Piel con picazón", "Precios", "Envío", "Rastrear mi pedido"] },
+    fr: { view: "Voir", add: "Ajouter au panier", out: "Épuisé", wa: "Discuter sur WhatsApp", title: "Discutez avec nous", ph: "Écrivez votre question…", send: "Envoyer", trackBtn: "Suivre ma commande", chips: ["Peau qui démange", "Prix", "Livraison", "Suivre ma commande"] },
+    de: { view: "Ansehen", add: "In den Warenkorb", out: "Ausverkauft", wa: "Per WhatsApp chatten", title: "Chatten Sie mit uns", ph: "Stellen Sie Ihre Frage…", send: "Senden", trackBtn: "Bestellung verfolgen", chips: ["Juckende Haut", "Preise", "Lieferung", "Bestellung verfolgen"] },
+    pt: { view: "Ver", add: "Adicionar ao carrinho", out: "Esgotado", wa: "Conversar no WhatsApp", title: "Fale conosco", ph: "Escreva sua pergunta…", send: "Enviar", trackBtn: "Rastrear pedido", chips: ["Pele com coceira", "Preços", "Entrega", "Rastrear pedido"] },
+    tr: { view: "Görüntüle", add: "Sepete ekle", out: "Tükendi", wa: "WhatsApp'ta yazın", title: "Bizimle sohbet edin", ph: "Sorunuzu yazın…", send: "Gönder", trackBtn: "Siparişimi takip et", chips: ["Kaşıntılı cilt", "Fiyatlar", "Teslimat", "Siparişimi takip et"] },
+    ru: { view: "Смотреть", add: "В корзину", out: "Нет в наличии", wa: "Написать в WhatsApp", title: "Напишите нам", ph: "Введите ваш вопрос…", send: "Отправить", trackBtn: "Отследить заказ", chips: ["Зуд кожи", "Цены", "Доставка", "Отследить заказ"] },
+    ar: { view: "عرض", add: "أضف إلى السلة", out: "نفد المخزون", wa: "تواصل عبر واتساب", title: "تحدث معنا", ph: "اكتب سؤالك…", send: "إرسال", trackBtn: "تتبع الطلب", chips: ["حكة في الجلد", "الأسعار", "التوصيل", "تتبع الطلب"] },
+    fa: { view: "مشاهده", add: "افزودن به سبد", out: "ناموجود", wa: "گفتگو در واتس‌اپ", title: "با ما گفتگو کنید", ph: "سؤال خود را بنویسید…", send: "ارسال", trackBtn: "پیگیری سفارش", chips: ["خارش پوست", "قیمت‌ها", "ارسال", "پیگیری سفارش"] },
+    hi: { view: "देखें", add: "कार्ट में जोड़ें", out: "स्टॉक में नहीं", wa: "WhatsApp पर चैट करें", title: "हमसे बात करें", ph: "अपना सवाल लिखें…", send: "भेजें", trackBtn: "ऑर्डर ट्रैक करें", chips: ["त्वचा में खुजली", "कीमतें", "डिलीवरी", "ऑर्डर ट्रैक करें"] }
+  };
+  var CHIPEN = ["I have itchy skin", "What are your prices?", "Delivery", "Track my order"];
   var labelCache = {};
   function labelsFor(code) {
+    if (LOCAL[code]) return Promise.resolve(LOCAL[code]);
     if (labelCache[code]) return Promise.resolve(labelCache[code]);
-    var keys = ["view", "add", "out", "wa", "title", "ph", "send"], src = L.en, res = { chips: [] };
-    var jobs = keys.map(function (k) { return mt(src[k], "en", code).then(function (o) { res[k] = o.text; }).catch(function () { res[k] = src[k]; }); });
-    src.chips.forEach(function (c, i) { jobs.push(mt(c, "en", code).then(function (o) { res.chips[i] = o.text; }).catch(function () { res.chips[i] = c; })); });
+    var keys = ["view", "add", "out", "wa", "title", "ph", "send"], src = L.en, res = { chips: [], trackBtn: L.en.trackBtn }, ok = function (o, orig) { return o.text && !/[\[\]]/.test(o.text) && o.text.length <= orig.length * 4 + 12; };
+    var jobs = keys.map(function (k) { return mt(src[k], "en", code).then(function (o) { res[k] = ok(o, src[k]) ? o.text : src[k]; }).catch(function () { res[k] = src[k]; }); });
+    src.chips.forEach(function (c, i) { jobs.push(mt(c, "en", code).then(function (o) { res.chips[i] = ok(o, c) ? o.text : c; }).catch(function () { res.chips[i] = c; })); });
     return Promise.all(jobs).then(function () { labelCache[code] = res; return res; });
+  }
+  function viaEnglish(enText, src, products) {
+    var r = reply(enText, products, "en");
+    if (!src) return Promise.resolve(r);                    // language unknown: English answer
+    return Promise.all([mtLines(r.text, src), labelsFor(src)]).then(function (x) {
+      return { lang: "x", code: src, text: x[0], ids: r.ids, link: r.link ? { href: r.link.href, label: x[1].trackBtn || L.en.trackBtn } : null, labels: x[1], rtl: !!RTL[src] };
+    });
   }
   // replyAny(text, products) -> Promise of the same shape as reply(), plus {code, labels, rtl} for other languages
   function replyAny(raw, products) {
@@ -146,11 +172,7 @@
     return mt(raw, "Autodetect", "en").then(function (a) {
       var src = a.src || guessScript(raw);
       if (/^(en|ur|zh)$/.test(src) || (!src && !/[^\u0000-\u024F]/.test(raw))) return reply(raw, products);
-      var r = reply(a.text, products, "en");
-      if (!src) return r;                                   // language unknown: English answer
-      return Promise.all([mtLines(r.text, src), labelsFor(src), r.link ? mt(L.en.trackBtn, "en", src).then(function (o) { return o.text; }).catch(function () { return L.en.trackBtn; }) : null]).then(function (x) {
-        return { lang: "x", code: src, text: x[0], ids: r.ids, link: r.link ? { href: r.link.href, label: x[2] } : null, labels: x[1], rtl: !!RTL[src] };
-      });
+      return viaEnglish(a.text, src, products);
     }).catch(function () { var r = reply(raw, products); if (r.lang === "other" || needsMT(raw)) r.text = L.en.other; return r; });
   }
 
@@ -242,7 +264,7 @@
     return out(S.none);
   }
 
-  if (typeof document === "undefined") { if (typeof module !== "undefined") module.exports = { reply: reply, replyAny: replyAny, L: L, needsMT: needsMT }; return; }
+  if (typeof document === "undefined") { if (typeof module !== "undefined") module.exports = { reply: reply, replyAny: replyAny, viaEnglish: viaEnglish, L: L, needsMT: needsMT }; return; }
 
   // ---------- chat window ----------
   var E = function (s) { return typeof esc === "function" ? esc(s) : String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
@@ -273,30 +295,33 @@
 
   function say(txt, who, rtl) { var d = document.createElement("div"); d.className = "b " + who + (rtl && who === "bot" ? " rtl" : ""); d.textContent = txt; M.appendChild(d); M.scrollTop = M.scrollHeight; return d; }
   var CHIPQ = { en: ["I have itchy skin", "What are your prices?", "Delivery", "Track my order"], ur: ["مجھے خارش ہے", "قیمتیں کیا ہیں؟", "ڈیلیوری", "آرڈر ٹریک"], ru: ["Mujhe kharish hai", "Qeemat kya hai?", "Delivery", "Order track"], zh: ["我皮肤痒", "价格是多少？", "配送", "查询订单"] };
-  function lab(r) { if (r.labels) return { S: r.labels, q: r.labels.chips, rtl: r.rtl }; var k = L[r.lang] ? r.lang : "en"; return { S: L[k], q: CHIPQ[k], rtl: k === "ur" }; }
+  function lab(r) { if (r.labels) return { S: r.labels, q: null, code: r.code, rtl: r.rtl }; var k = L[r.lang] ? r.lang : "en"; return { S: L[k], q: CHIPQ[k], rtl: k === "ur" }; }
   function card(p, S) {
     var off = p.stock === 0, d = document.createElement("div"); d.className = "pc";
     d.innerHTML = '<img src="' + E(p.image) + '" alt=""><div class="i"><strong>' + E(p.name) + '</strong><span>' + E(pk(p.price)) + '</span><div class="a"><a href="product.html?id=' + E(p.id) + '">' + E(S.view) + '</a><button type="button" data-add="' + E(p.id) + '"' + (off ? " disabled" : "") + '>' + E(off ? S.out : S.add) + '</button></div></div>';
     M.appendChild(d);
   }
-  function chips(S, q) {
-    C.innerHTML = ""; S.chips.forEach(function (c, i) { var b = document.createElement("button"); b.type = "button"; b.textContent = c; b.onclick = function () { ask(q[i]); }; C.appendChild(b); });
+  function chips(S, q, code) {
+    C.innerHTML = ""; S.chips.forEach(function (c, i) { var b = document.createElement("button"); b.type = "button"; b.textContent = c; b.onclick = function () { if (code) show(c, viaEnglish(CHIPEN[i], code, products())); else ask(q[i]); }; C.appendChild(b); });
   }
   function ui(S, rtl) { box.querySelector("#pcT").textContent = S.title; I.placeholder = S.ph; box.querySelector("form button").textContent = S.send; box.querySelector("#pcW").textContent = S.wa; box.dir = rtl ? "rtl" : "ltr"; }
   var busy = false;
-  function ask(txt) {
-    txt = String(txt || "").trim(); if (!txt || busy) return;
-    say(txt, "me"); I.value = ""; busy = true;
-    var wait = needsMT(txt) ? say("…", "bot") : null;
-    replyAny(txt, products()).then(function (r) {
+  function show(txt, promise, wait) {
+    if (busy) return; busy = true; say(txt, "me"); I.value = "";
+    if (wait) wait = say("…", "bot");
+    promise.then(function (r) {
       if (wait) wait.remove();
       var x = lab(r); ui(x.S, x.rtl);
       say(r.text, "bot", x.rtl);
       var byId = {}; products().forEach(function (p) { byId[p.id] = p; });
       r.ids.forEach(function (id) { if (byId[id]) card(byId[id], x.S); });
       if (r.link) { var a = document.createElement("a"); a.className = "lk"; a.href = r.link.href; a.textContent = r.link.label; M.appendChild(a); }
-      chips(x.S, x.q); M.scrollTop = M.scrollHeight;
+      chips(x.S, x.q, x.code); M.scrollTop = M.scrollHeight;
     }).then(function () { busy = false; }, function () { busy = false; });
+  }
+  function ask(txt) {
+    txt = String(txt || "").trim(); if (!txt || busy) return;
+    show(txt, replyAny(txt, products()), needsMT(txt));
   }
   function open(show) {
     box.hidden = !show;
