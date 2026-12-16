@@ -166,13 +166,13 @@ async function identifyPhoto(mime, b64, cat) {
 }
 
 // ---------- email (Brevo, the same settings as order emails) ----------
-async function sendMail(to, name, subject, html) {
+async function sendMail(to, name, subject, html, headers) {
   if (!process.env.BREVO_API_KEY || !process.env.MAIL_FROM) return { ok: false, detail: "mail not set up" };
   try {
     const res = await fetch((process.env.BREVO_URL || "https://api.brevo.com") + "/v3/smtp/email", { method: "POST", headers: { "api-key": process.env.BREVO_API_KEY, "content-type": "application/json", accept: "application/json" },
-      body: JSON.stringify({ sender: { name: process.env.MAIL_FROM_NAME || "PSORI CURE", email: process.env.MAIL_FROM }, to: [{ email: to, name: name || undefined }], subject, htmlContent: html }) });
+      body: JSON.stringify({ sender: { name: process.env.MAIL_FROM_NAME || "PSORI CURE", email: process.env.MAIL_FROM }, to: [{ email: to, name: name || undefined }], subject, htmlContent: html, ...(headers ? { headers } : {}) }) });
     return { ok: res.ok, detail: res.ok ? null : "HTTP " + res.status };
   } catch (e) { return { ok: false, detail: e.message }; }
 }
 
-module.exports = { cut, rows, loadCatalogue, stockText, say, card, CONCERNS, CONCERN_KEYS, parseBudget, tagsFromText, rank, ingredientInfo, ingredientMap, NOTE, friendlyReasons, summarise, identifyPhoto, sendMail, extractJson };
+module.exports = { unsafe, cut, rows, loadCatalogue, stockText, say, card, CONCERNS, CONCERN_KEYS, parseBudget, tagsFromText, rank, ingredientInfo, ingredientMap, NOTE, friendlyReasons, summarise, identifyPhoto, sendMail, extractJson };

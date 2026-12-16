@@ -30,6 +30,7 @@ async function setStatus(orderNumber, status, o = {}) {
   await log(o.actorId, o.role, "order.status", "order", orderNumber, { status, note: o.note || null });
   let mail = null;
   if (o.notify !== false) { const { notifyStatus } = require("./_notify"); mail = await notifyStatus(orderNumber, status, o.event, o.extra); }
+  if (status === "delivered") { try { await require("./_biz").onDelivered(orderNumber); } catch (e) {} }
   return { ok: true, order: r.data[0], mail };
 }
 

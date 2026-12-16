@@ -31,7 +31,8 @@ const addMsg = (chat, sender, body, staff) => sb("/rest/v1/ai_chat_messages", { 
 const touch = (id, status) => sb("/rest/v1/ai_chats?id=eq." + id, { method: "PATCH", body: { updated_at: new Date().toISOString(), ...(status ? { status } : {}) } });
 
 exports.handler = async (event) => {
-  if (event.httpMethod === "GET") return json(200, { ai: ai.configured() });
+  const aic = await require("./_biz").getCfg("ai_config"), aiOn = ai.configured() && aic.chat_enabled !== false;
+  if (event.httpMethod === "GET") return json(200, { ai: aiOn });
   if (event.httpMethod !== "POST") return json(405, { error: "Method not allowed." });
   const b = readBody(event) || {};
   const action = str(b.action, 12);
@@ -49,8 +50,8 @@ exports.handler = async (event) => {
     const save = async (reply) => { if (chat) { await addMsg(chat.id, "customer", message); if (reply) await addMsg(chat.id, "ai", reply); await touch(chat.id); } };
     if (ai.EMERGENCY.test(message)) { await save(ai.EMERGENCY_REPLY); return json(200, { reply: ai.EMERGENCY_REPLY, sender: "ai", emergency: true, chat_id: chat && chat.id }); }
     if (ai.HUMAN.test(message)) return json(200, { reply: "Of course. I can connect you with our team. They will reply here and by phone or email.", sender: "ai", offer_handover: true, chat_id: chat && chat.id });
-    if (!ai.configured()) return json(200, { fallback: true, reason: "not_configured" });
-    if (!(await allowed({ headers: { "x-nf-client-connection-ip": "all-visitors" } }, "aiday", DAILY(), 86400)))
+    if (!aiOn) return json(200, { fallback: true, reason: "not_configured" });
+    if (!(await allowed({ headers: { "x-nf-client-connection-ip": "all-visitors" } }, "aiday", Math.max(20, Number(aic.daily_limit) || DAILY()), 86400)))
       return json(200, { fallback: true, reason: "limit", reply: "Our assistant has reached its limit for today. You can still ask our team on WhatsApp or through the contact form.", offer_handover: true });
 
     const user = await getUser(event), me = user ? await getCustomer(user) : null;
