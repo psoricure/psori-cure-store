@@ -25,13 +25,26 @@
   const busy = (el) => { el.innerHTML = '<p class="fine" role="status">' + esc(t("loading")) + "</p>"; };
   const err = (el, e) => { el.innerHTML = '<p class="err" role="alert">' + esc(e.message || "Something went wrong.") + "</p>"; };
 
-  function speak(text) {
-    if (!speakOn || !("speechSynthesis" in window) || !text) return;
-    try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(String(text).slice(0, 600)); u.lang = speechLang(); speechSynthesis.speak(u); } catch (e) {}
+  // ----- speaking: the answer is read in the language the customer used -----
+  const ROMAN = /\b(kharish|khujli|baal|chahiye|mujhe|mere|kya|hai|hain|nahi|tel|jild|khushki|dawa|kam|se|wala|wali|liye|aur|dikhao|batao|bataiye|sasta|qeemat|kitna|kitne|nahana)\b/i;
+  const detect = (txt) => (/[\u0600-\u06FF]/.test(txt) ? "ur" : ROMAN.test(txt) ? "roman" : "en");
+  const voiceFor = (prefix) => { try { return speechSynthesis.getVoices().find((v) => v.lang && v.lang.toLowerCase().replace("_", "-").startsWith(prefix)); } catch (e) { return null; } };
+  const UR = { found: "ہمیں یہ ملا: ", price: "قیمت", rs: "روپے", none: "کوئی مطابقت نہیں ملی۔ دوسرے الفاظ آزمائیں۔" };
+  function say(r, force, lang) {
+    if ((!speakOn && !force) || !("speechSynthesis" in window)) return;
+    const list = r.results || [], L = lang || LANG; let text, vlang, voice;
+    const urText = list.length ? UR.found + list.map((x) => x.name + "، " + UR.price + " " + x.price + " " + UR.rs).join("۔ ") : (r.message && /[\u0600-\u06FF]/.test(r.message) ? r.message : UR.none);
+    if (L === "en") { text = list.length ? "I found " + list.map((x) => x.name + ", " + x.price + " rupees").join(". ") : r.message || "Nothing found."; vlang = "en-US"; voice = voiceFor("en"); }
+    else if (voiceFor("ur")) { text = urText; vlang = "ur-PK"; voice = voiceFor("ur"); }
+    else if (L === "roman") { text = list.length ? "Humein ye mila. " + list.map((x) => x.name + ", qeemat " + x.price + " rupay").join(". ") : r.message || "Kuch nahi mila."; vlang = "en-IN"; voice = voiceFor("en-in") || voiceFor("en"); }
+    else { const n = $("#micNote"); if (n) n.textContent = "آپ کے ڈیوائس میں اردو آواز موجود نہیں، اس لیے جواب صرف لکھا ہوا دکھایا گیا ہے۔"; return; }
+    try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(String(text).slice(0, 700)); u.lang = vlang; if (voice) u.voice = voice; speechSynthesis.speak(u); } catch (e) {}
   }
+  const speak = (text) => { if (!speakOn || !("speechSynthesis" in window) || !text) return; try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(String(text).slice(0, 600)); u.lang = speechLang(); speechSynthesis.speak(u); } catch (e) {} };
+  let findRef = null;
   function cards(list, note) {
     if (!list || !list.length) return '<p class="empty">' + esc(note || t("none")) + "</p>";
-    return '<div class="dgrid">' + list.map((x) => { const p = prod(x.id) || {}, off = x.stock === "Out of stock";
+    return '<div class="dgrid">' + list.map((x) => { const p = prod(x.id) || {}, off = !!x.out;
       return `<article class="dcard">${p.image ? `<a href="product.html?id=${encodeURIComponent(x.id)}"><img src="${esc(p.image)}" alt="${esc(x.name)}" loading="lazy"></a>` : ""}
         <div class="b"><span class="cat">${esc(x.category || "")}</span><h3><a href="product.html?id=${encodeURIComponent(x.id)}">${esc(x.name)}</a></h3>
         <span class="price">${esc(money(x.price))}</span><span class="stock ${off ? "off" : ""}">${esc(x.stock)}</span>
@@ -46,7 +59,7 @@
     find() {
       return `<form id="fForm" class="dform" role="search"><label class="sr" for="fq">${esc(t("q"))}</label>
         <input id="fq" type="search" maxlength="300" placeholder="${esc(t("q"))}" autocomplete="off">
-        <div class="btnrow"><button class="btn" type="submit">${esc(t("search"))}</button><button class="btn ghost" type="button" id="mic" aria-pressed="false">🎤 ${esc(t("mic"))}</button>
+        <div class="btnrow"><button class="btn" type="submit">${esc(t("search"))}</button><button class="btn ghost" type="button" id="mic" aria-pressed="false">🎤 ${esc(t("mic"))}</button><label class="sr" for="vl">Voice language</label><select id="vl" class="vsel"><option value="en-US">English</option><option value="ur-PK">اردو</option></select>
         <label class="btn ghost filebtn">📷 ${esc(t("photo"))}<input id="ph" type="file" accept="image/jpeg,image/png,image/webp" hidden></label></div>
         <label class="opt"><input type="checkbox" id="spk" ${speakOn ? "checked" : ""}> ${esc(t("speak"))}</label>
         <p class="fine" id="micNote"></p></form><div id="out" aria-live="polite"></div>
@@ -84,26 +97,30 @@
   // ---------- actions per tab ----------
   const run = {
     find() {
-      const out = $("#out"), doFind = async (q) => { if (q.trim().length < 2) return; busy(out); try { const r = await call({ action: "find", query: q }); out.innerHTML = note(r.budget ? "Budget: up to PKR " + r.budget : "") + cards(r.results, r.message); speak(r.results.length ? r.results.map((x) => x.name + ", " + x.price + " rupees").join(". ") : r.message); } catch (e) { err(out, e); } };
+      const out = $("#out"), doFind = async (q, voice) => { if (q.trim().length < 2) return; busy(out); try { const r = await call({ action: "find", query: q }); out.innerHTML = note(r.budget ? ({ en: "Budget: up to PKR ", ur: "بجٹ: زیادہ سے زیادہ روپے ", roman: "Budget: ziyada se ziyada PKR " }[LANG]) + r.budget : "") + cards(r.results, r.message); say(r, !!voice); } catch (e) { err(out, e); } };
+      findRef = doFind;
       $("#fForm").onsubmit = (e) => { e.preventDefault(); doFind($("#fq").value); };
       $("#spk").onchange = (e) => { speakOn = e.target.checked; store.set("pc_speak", speakOn); if (!speakOn && "speechSynthesis" in window) speechSynthesis.cancel(); };
-      const SR = window.SpeechRecognition || window.webkitSpeechRecognition, mic = $("#mic");
-      if (!SR) { mic.disabled = true; $("#micNote").textContent = "Voice input is not available in this browser. Chrome on Android or desktop supports it. You can still type."; }
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition, mic = $("#mic"), vl = $("#vl");
+      vl.value = store.get("pc_vl", LANG === "en" ? "en-US" : "ur-PK"); vl.onchange = () => store.set("pc_vl", vl.value);
+      if (!SR) { mic.disabled = true; vl.disabled = true; $("#micNote").textContent = "Voice input is not available in this browser. Chrome on Android or desktop supports it. You can still type."; }
       else { let rec = null; mic.onclick = () => {
         if (rec) { rec.stop(); return; }
-        rec = new SR(); rec.lang = speechLang(); rec.interimResults = false; rec.maxAlternatives = 1; mic.setAttribute("aria-pressed", "true"); $("#micNote").textContent = "Listening…";
-        rec.onresult = (ev) => { const q = ev.results[0][0].transcript; $("#fq").value = q; doFind(q); };
+        rec = new SR(); rec.lang = vl.value; rec.interimResults = false; rec.maxAlternatives = 1; mic.setAttribute("aria-pressed", "true"); $("#micNote").textContent = vl.value === "ur-PK" ? "سن رہا ہوں…" : "Listening…";
+        rec.onresult = (ev) => { const q = ev.results[0][0].transcript, d = detect(q), keep = d === "ur" && LANG === "roman";
+          if (d !== LANG && !keep) { LANG = d; store.set("pc_dlang", LANG); draw(); } // the page switches to the language the customer spoke
+          if ($("#fq")) $("#fq").value = q; findRef && findRef(q, true); };
         rec.onerror = (ev) => { $("#micNote").textContent = ev.error === "not-allowed" ? "Microphone permission was blocked. You can allow it in your browser, or type instead." : "We could not hear you. Please try again or type."; };
-        rec.onend = () => { rec = null; mic.setAttribute("aria-pressed", "false"); if ($("#micNote").textContent === "Listening…") $("#micNote").textContent = ""; };
+        rec.onend = () => { rec = null; mic.setAttribute("aria-pressed", "false"); const n = $("#micNote"); if (n && /Listening|سن رہا/.test(n.textContent)) n.textContent = ""; };
         try { rec.start(); } catch (e) { rec = null; } }; }
       $("#ph").onchange = async (e) => {
         const f = e.target.files[0]; e.target.value = ""; if (!f) return;
         if (!/^image\/(jpeg|png|webp)$/.test(f.type)) { err(out, new Error("Please choose a JPG, PNG or WebP photo.")); return; }
-        busy(out); try { const r = await call({ action: "visual", image: await shrink(f) }); out.innerHTML = note(r.message) + cards(r.results, r.message); speak(r.message); } catch (x) { err(out, x); }
+        busy(out); try { const r = await call({ action: "visual", image: await shrink(f) }); out.innerHTML = note(r.message) + cards(r.results, r.message); say(r, false); } catch (x) { err(out, x); }
       };
     },
     quiz() { $("#qForm").onsubmit = async (e) => { e.preventDefault(); const f = new FormData(e.target), out = $("#out"); busy(out);
-      try { const r = await call({ action: "quiz", answers: { concern: f.get("concern"), area: f.get("area"), budget: f.get("budget") } }); out.innerHTML = '<h3 class="sub">Your picks</h3>' + cards(r.results, r.message); speak(r.results.map((x) => x.name).join(", ")); } catch (x) { err(out, x); } }; },
+      try { const r = await call({ action: "quiz", answers: { concern: f.get("concern"), area: f.get("area"), budget: f.get("budget") } }); out.innerHTML = '<h3 class="sub">Your picks</h3>' + cards(r.results, r.message); say(r, false); } catch (x) { err(out, x); } }; },
     async foryou() {
       const out = $("#out"); busy(out);
       try { const recent = store.get("pc_recent", []); const r = await call({ action: "recommend", recent });
@@ -188,6 +205,7 @@
     else if (b.dataset.dadd) { const p = prod(b.dataset.dadd); if (p) { const n = addToCart(p, 1); if (n) toast(p.name + " added to cart"); } }
     else if (b.dataset.login) { const a = document.getElementById("acctOpen"); if (a) a.click(); }
   });
+  try { speechSynthesis.getVoices(); } catch (e) {}
   window.addEventListener("hashchange", () => { const h = location.hash.replace("#", ""); if (TABS.includes(h) && h !== tab) { tab = h; draw(); } });
   let wasIn = loggedIn(); setInterval(() => { const n = loggedIn(); if (n !== wasIn) { wasIn = n; if (tab === "memory") draw(); } }, 1500);
 
