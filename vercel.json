@@ -1,22 +1,48 @@
 {
   "rewrites": [
-    { "source": "/api/:name", "destination": "/api/handler?name=:name" }
+    {
+      "source": "/api/:name",
+      "destination": "/api/handler?name=:name"
+    }
   ],
   "redirects": [
-    { "source": "/(Netlify|netlify|database|docs)/:path*", "destination": "/", "permanent": false }
+    {
+      "source": "/(Netlify|netlify|database|docs)/:path*",
+      "destination": "/",
+      "permanent": false
+    }
   ],
   "functions": {
-    "api/handler.js": { "includeFiles": "Netlify/Functions/**" },
-    "api/whatsapp-webhook.js": { "includeFiles": "Netlify/Functions/**" }
+    "api/handler.js": {
+      "includeFiles": "Netlify/Functions/**"
+    },
+    "api/whatsapp-webhook.js": {
+      "includeFiles": "Netlify/Functions/**"
+    }
   },
   "headers": [
     {
       "source": "/(.*)",
       "headers": [
-        { "key": "X-Content-Type-Options", "value": "nosniff" },
-        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
-        { "key": "X-Frame-Options", "value": "DENY" }
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        }
       ]
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/ai-reminders-run",
+      "schedule": "0 5 * * *"
     }
   ]
 }

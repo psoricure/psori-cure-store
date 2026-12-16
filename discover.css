@@ -1,0 +1,45 @@
+/* Discover page and product gallery (Phase 10). Uses the shop's black and gold colours. */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.dhead h1{font-size:clamp(2rem,5vw,3.2rem);margin-bottom:.6rem}.dhead p{color:var(--muted);max-width:62ch}
+.langs{display:flex;gap:.4rem;margin:1rem 0 .4rem;flex-wrap:wrap}
+.langs button{background:none;border:1px solid var(--line);color:var(--muted);padding:.35rem .9rem;border-radius:999px;font:inherit;cursor:pointer}
+.langs button.on{border-color:var(--gold);color:var(--gold)}
+.dtabs2{margin:1.4rem 0 1.4rem;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:thin}.dtabs2 button{white-space:nowrap}
+.dpanel{min-height:40vh}
+.dform{display:grid;gap:.9rem;max-width:640px;margin-bottom:1.4rem}
+.dform input[type=search],.dform input[type=number],.dform select{background:var(--black);border:1px solid var(--line);color:var(--text);padding:.75rem .9rem;border-radius:2px;font:inherit;width:100%}
+.dform input:focus,.dform select:focus{outline:2px solid var(--gold);outline-offset:1px}
+.dform fieldset{border:1px solid var(--line);padding:.8rem 1rem;border-radius:3px;display:grid;gap:.4rem}
+.dform legend{color:var(--gold);padding:0 .4rem}
+.dform label{display:grid;gap:.3rem;font-size:.95rem}
+.dform .opt{display:flex;align-items:flex-start;gap:.6rem}.dform .opt input{width:auto;margin-top:.3rem;flex:none}
+.filebtn{cursor:pointer}
+.dgrid{display:grid;gap:1.1rem;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.dcard{background:var(--card);border:1px solid var(--line);border-radius:4px;overflow:hidden;display:flex;flex-direction:column}
+.dcard img{width:100%;height:220px;object-fit:contain;display:block;background:#000}
+.dcard .b{padding:1rem;display:flex;flex-direction:column;gap:.4rem;flex:1}.dcard .b p{color:var(--muted);font-size:.9rem;flex:1}
+.dcard .btnrow{margin-top:.3rem}
+.stock{font-size:.8rem;color:var(--gold)}.stock.off{color:#e08a7a}
+.sub{margin:1.4rem 0 .6rem;font-size:1.5rem}
+.dbox{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:1rem 1.2rem;margin-bottom:1rem;max-width:760px}
+.dbox h3{margin-bottom:.5rem}.dbox p{color:var(--muted)}
+.tag{display:inline-block;border:1px solid var(--gold);color:var(--gold);border-radius:999px;padding:0 .6rem;font-size:.75rem;margin-left:.4rem}
+.allergy{border-left:3px solid var(--gold);padding:.4rem .8rem;margin-bottom:1rem;color:var(--text);max-width:760px}
+.pts{margin:1rem 0 0 1.2rem;color:var(--text)}.aisum{margin-top:1rem;max-width:760px;color:var(--muted)}
+#disc .ctable{overflow-x:auto}#disc table{border-collapse:collapse;width:100%;min-width:520px}#disc th,#disc td{border:1px solid var(--line);padding:.6rem .8rem;text-align:left;vertical-align:top;font-size:.92rem}
+#disc[dir=rtl] th,#disc[dir=rtl] td{text-align:right}
+.empty{color:var(--muted);padding:1rem 0}
+/* product gallery */
+.gal{position:relative}
+.gal .stage{position:relative;overflow:hidden;background:#000;border:1px solid var(--line);border-radius:4px;aspect-ratio:1/1;touch-action:pan-y;cursor:zoom-in;user-select:none}
+.gal .stage.zoomed{cursor:grab;touch-action:none}.gal .stage.zoomed:active{cursor:grabbing}
+.gal .stage img{width:100%;height:100%;object-fit:contain;display:block;transform-origin:0 0;will-change:transform;-webkit-user-drag:none;pointer-events:none}
+.gal .gbar{display:flex;gap:.4rem;align-items:center;margin-top:.6rem;flex-wrap:wrap}
+.gal .gbar button{background:var(--card);border:1px solid var(--line);color:var(--gold);padding:.4rem .8rem;border-radius:2px;font:inherit;cursor:pointer}
+.gal .gbar button[aria-pressed=true]{background:var(--gold);color:var(--black)}
+.gal .gthumbs{display:flex;gap:.5rem;margin-top:.6rem;flex-wrap:wrap}
+.gal .gthumbs button{padding:0;border:1px solid var(--line);background:none;border-radius:3px;overflow:hidden;width:64px;height:64px;cursor:pointer}
+.gal .gthumbs button[aria-current=true]{border-color:var(--gold);outline:1px solid var(--gold)}
+.gal .gthumbs img{width:100%;height:100%;object-fit:cover;display:block}
+.gal .ghint{color:var(--muted);font-size:.82rem;margin-top:.4rem}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

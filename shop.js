@@ -161,6 +161,9 @@
       <label class="opt"><input type="checkbox" name="marketing_consent" ${chk("marketing_consent")}> I agree to receive marketing messages</label>
       <label class="opt"><input type="checkbox" name="anonymous_reviews" ${chk("anonymous_reviews")}> Hide my name on my reviews (shown as “Verified customer”)</label>
       <p class="err" role="alert"></p><button class="btn" type="submit">Save settings</button></form>
+      <h4>Shopping memory</h4>
+      <p class="fine">Choose whether we remember your product choices to improve recommendations. You can view, switch off or delete it any time.</p>
+      <a class="btn ghost" href="discover.html#memory">Manage shopping memory</a>
       <h4>My data</h4>
       <p class="fine">Download a copy of the information we keep about your account.</p>
       <button class="btn ghost" data-export>Download my data</button>
