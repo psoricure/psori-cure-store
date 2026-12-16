@@ -97,4 +97,4 @@ const BAD_CLAIM = /(?<!not )(?<!n't )(?<!never )(?<!no )\b(cures?|cured|heals? (
 const SAFE_FALLBACK = "I can share what our product information says, but I cannot make medical claims or give medical advice. For your skin condition or medicines, please speak to a qualified doctor or dermatologist. I can show you our product details, or connect you with our team.";
 const EMERGENCY_REPLY = "This sounds serious. Please contact your local emergency services or go to the nearest hospital right now. I am an online shopping assistant and cannot help with emergencies.";
 
-module.exports = { configured, systemPrompt, generate, HUMAN, EMERGENCY, BAD_CLAIM, SAFE_FALLBACK, EMERGENCY_REPLY, cut };
+module.exports = { configured, key, api, models, catalogue, systemPrompt, generate, HUMAN, EMERGENCY, BAD_CLAIM, SAFE_FALLBACK, EMERGENCY_REPLY, cut };
