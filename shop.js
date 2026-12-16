@@ -88,7 +88,7 @@
   window.addEventListener("order:placed", () => { if (window.PC_AUTH) loadAccount(); });
 
   const statusLabel = PC_LABEL;
-  const DASH_TABS = [["orders", "Orders"], ["wishlist", "Wishlist"], ["addresses", "Addresses"], ["profile", "Profile"], ["settings", "Settings"], ["support", "Support"]];
+  const DASH_TABS = [["orders", "Orders"], ["wishlist", "Wishlist"], ["addresses", "Addresses"], ["profile", "Profile"], ["rewards", "Rewards"], ["settings", "Settings"], ["support", "Support"]];
   let dash = "orders";
   const fmtDate = d => { const x = new Date(d); return isNaN(x) ? "" : x.toLocaleDateString("en-PK", { day: "numeric", month: "short", year: "numeric" }); };
   const uniqItems = o => { const seen = {}; return (o.items || []).filter(i => !seen[i.product_id] && (seen[i.product_id] = 1)); };
@@ -213,13 +213,29 @@
     if (DASH_TABS.some(t => t[0] === tab)) dash = tab;
     const p = A.profile || {};
     const body = { orders: () => ordersHTML(A.orders || []), wishlist: wishListHTML, addresses: () => addressesHTML(A.addresses || []),
-      profile: () => profileHTML(A, p), settings: () => settingsHTML(A), support: () => supportHTML(A) }[dash]();
+      profile: () => profileHTML(A, p), rewards: () => '<div id="rewBox"><p class="fine">Loading your rewards...</p></div>', settings: () => settingsHTML(A), support: () => supportHTML(A) }[dash]();
     openModal(`<h3 id="mTitle">Hello, ${esc((p.name || "").split(" ")[0] || "there")}</h3>
       ${note ? `<p class="note" role="status">${esc(note)}</p>` : ""}
       <p class="fine">${esc(p.email || A.email || "")} · ${esc(p.phone || "")} ${A.verified ? '<span class="tag in">Email verified</span>' : '<span class="tag out">Email not verified</span> <button class="link" data-resend>Send verification email</button>'}</p>
       <div class="tabs dtabs" role="tablist">${DASH_TABS.map(([k, l]) => `<button role="tab" aria-selected="${dash === k}" class="${dash === k ? "on" : ""}" data-dtab="${k}">${l}</button>`).join("")}</div>
       <div class="dbody">${body}</div>`);
     modalKind = "dash";
+    if (dash === "rewards") loadRewards();
+  }
+
+  // Rewards: points, coupons and referral code (the server decides whether the program is open)
+  async function loadRewards(note) {
+    const box = $("#rewBox"); if (!box) return;
+    try {
+      await ensureToken(); const R = await api("loyalty");
+      if (!R.enabled) { box.innerHTML = '<p class="fine">' + esc(R.message || "The rewards program is not open yet.") + "</p>"; return; }
+      box.innerHTML = (note ? '<p class="note" role="status">' + esc(note) + "</p>" : "") + `<p><b style="font-size:1.6rem">${R.balance}</b> points</p>
+        <p class="fine">${esc(R.rules.earn)}. ${esc(R.rules.redeem)}.</p>
+        <button class="btn" data-redeem>Get my coupon</button>
+        <h4>Invite a friend</h4><p class="fine">Your code: <b>${esc(R.referral_code || "")}</b>. ${esc(R.rules.referral)}. Friends who joined: ${R.referrals_rewarded} rewarded of ${R.referrals}.</p>
+        <h4>Have a friend's code?</h4><form id="refForm" class="form" novalidate><label>Referral code<input name="code" maxlength="12" autocomplete="off"></label><p class="err" role="alert"></p><button class="btn ghost" type="submit">Use code</button></form>
+        <h4>History</h4>${R.history.length ? "<ul>" + R.history.map(h => `<li>${h.points > 0 ? "+" : ""}${h.points} (${esc(String(h.reason).replace(/_/g, " "))})</li>`).join("") + "</ul>" : '<p class="fine">No points yet. You earn points when an order is delivered.</p>'}`;
+    } catch (x) { box.innerHTML = '<p class="fine">' + esc(x.message) + "</p>"; }
   }
 
   // Set a new password after the customer opens the link in the reset email
@@ -320,6 +336,7 @@ ${line("Subtotal", moneyP(o.subtotal))}${Number(o.discount_total) ? line("Discou
     if (t.dataset.invoice) openInvoice(t.dataset.invoice);
     if (t.dataset.review) reviewView(t.dataset.review);
     if (t.dataset.req) requestView(t.dataset.req, t.dataset.num);
+    if ("redeem" in t.dataset) { try { await ensureToken(); const r = await api("loyalty", { action: "redeem" }); await loadRewards("Your coupon code: " + r.code + " (PKR " + r.value + " off, one use). Enter it at checkout."); } catch (x) { toast(x.message); } }
     if ("export" in t.dataset) exportData();
     if ("supportform" in t.dataset) goSupport();
     if ("cancelDel" in t.dataset) { try { await ensureToken(); await api("account", { action: "account.delete_cancel" }); await loadAccount(); accountView("settings", "Your deletion request was cancelled."); } catch (x) { toast(x.message); } }
@@ -350,6 +367,9 @@ ${line("Subtotal", moneyP(o.subtotal))}${Number(o.discount_total) ? line("Discou
       if (v("next") === v("current")) throw new Error("Please choose a password that is different from your current one.");
       await ensureToken(); const r = await api("auth", { action: "password", current_password: v("current"), new_password: v("next") });
       accountView("profile", r.message);
+    },
+    async refForm(f, v) {
+      await ensureToken(); const r = await api("loyalty", { action: "refer", code: v("code").toUpperCase() }); await loadRewards(r.message);
     },
     async newPwForm(f, v) {
       if (v("next") !== v("again")) throw new Error("The two passwords do not match.");

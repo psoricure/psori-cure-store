@@ -41,7 +41,7 @@
   ],
   "crons": [
     {
-      "path": "/api/ai-reminders-run",
+      "path": "/api/marketing-run",
       "schedule": "0 5 * * *"
     }
   ]

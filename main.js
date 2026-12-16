@@ -59,8 +59,17 @@ function pcApplyWa() {
   });
   window.dispatchEvent(new Event("wa:ready"));
 }
+// Website content set by the owner in the admin page (plain text only; written with textContent so it cannot inject code)
+function pcApplyContent(c) {
+  if (!c) return;
+  try {
+    if (c.announcement && !document.getElementById("pcAnn")) { const a = document.createElement("div"); a.id = "pcAnn"; a.setAttribute("role", "status"); a.textContent = c.announcement; a.style.cssText = "background:#d4b349;color:#050807;text-align:center;padding:.45rem 1rem;font:600 .85rem Arial,sans-serif"; document.body.insertBefore(a, document.body.firstChild); }
+    const t = document.querySelector("[data-hero-title]"), x = document.querySelector("[data-hero-text]");
+    if (t && c.hero_title) t.textContent = c.hero_title; if (x && c.hero_text) x.textContent = c.hero_text;
+  } catch (e) {}
+}
 window.waReady = fetch("/api/site-config").then(r => r.ok ? r.json() : null).then(c => {
-  if (c) { WA_ON = c.wa_enabled !== false; if (/^[1-9]\d{9,14}$/.test(c.wa_number || "")) WHATSAPP_NUMBER = c.wa_number; if (c.wa_greeting) WA_GREETING = c.wa_greeting; WA_FALLBACK = c.fallback_email || ""; }
+  if (c) { WA_ON = c.wa_enabled !== false; if (/^[1-9]\d{9,14}$/.test(c.wa_number || "")) WHATSAPP_NUMBER = c.wa_number; if (c.wa_greeting) WA_GREETING = c.wa_greeting; WA_FALLBACK = c.fallback_email || ""; pcApplyContent(c.content); }
 }).catch(() => {}).then(pcApplyWa);
 const store = { get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } },
                 set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };

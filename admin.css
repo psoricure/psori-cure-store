@@ -45,7 +45,7 @@ td small{display:block;color:var(--muted);font-size:.78rem}
 
 /* Phase 8: tabs + WhatsApp desk */
 .tabs{display:flex;gap:.4rem;padding:.6rem clamp(1rem,4vw,3rem) 0;border-bottom:1px solid var(--line)}
-.tabs[hidden],#waDesk[hidden]{display:none}
+.tabs[hidden],#waDesk[hidden]{display:none}.tabs{overflow-x:auto;white-space:nowrap}
 .tabs button{background:none;border:0;border-bottom:2px solid transparent;color:var(--muted);padding:.6rem 1rem;font:500 .95rem var(--sans,inherit);cursor:pointer}
 .tabs button.on{color:var(--gold);border-color:var(--gold)}
 #waDesk{padding:1.2rem clamp(1rem,4vw,3rem);display:grid;gap:1.2rem;max-width:900px}
@@ -65,3 +65,26 @@ td small{display:block;color:var(--muted);font-size:.78rem}
 #supDesk h2{margin:0;color:var(--gold);font-weight:500;font-size:1.2rem}#supDesk label{display:grid;gap:.25rem;font-size:.85rem;color:var(--muted)}
 #supDesk textarea{background:#0b0f0d;border:1px solid var(--line);color:inherit;padding:.55rem .7rem;border-radius:3px;font:inherit}
 #supDesk .msg{border-bottom:1px solid var(--line);padding:.4rem 0;font-size:.9rem}#supDesk .msg.out{color:var(--gold)}
+
+/* Phase 11: business desk */
+#bizDesk{padding:1.2rem clamp(1rem,4vw,3rem);display:grid;gap:1.1rem;max-width:1100px}#bizDesk[hidden]{display:none}
+#bizDesk .box{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:1.1rem;display:grid;gap:.7rem;min-width:0}
+#bizDesk h2{margin:0;color:var(--gold);font-weight:500;font-size:1.15rem}
+#bizDesk .grid2{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+#bizDesk label{display:grid;gap:.25rem;font-size:.85rem;color:var(--muted)}
+#bizDesk input,#bizDesk select,#bizDesk textarea{background:#0b0f0d;border:1px solid var(--line);color:inherit;padding:.5rem .65rem;border-radius:3px;font:inherit;min-width:0}
+#bizDesk .chk{display:flex;gap:.5rem;align-items:center;color:inherit}#bizDesk .chk input{width:auto}
+#bizDesk .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:.8rem}
+#bizDesk .kpi{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:.9rem;display:grid;gap:.15rem}
+#bizDesk .kpi small{color:var(--muted)}#bizDesk .kpi b{font:600 1.45rem Georgia,serif;color:var(--gold)}#bizDesk .kpi em{font-style:normal;color:var(--muted);font-size:.8rem}
+#bizDesk .bar{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+#bizDesk .bars{display:flex;align-items:flex-end;gap:4px;height:140px;padding-top:.4rem}
+#bizDesk .bars div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;min-width:0}
+#bizDesk .bars i{display:block;width:100%;background:var(--gold);border-radius:2px 2px 0 0}#bizDesk .bars small{font-size:.62rem;color:var(--muted)}
+#bizDesk .out{white-space:pre-wrap;font-size:.92rem;line-height:1.55}
+#bizDesk .note{border:1px solid var(--gold);border-radius:4px;padding:.7rem .9rem;color:var(--gold);font-size:.9rem;margin:0}
+#bizDesk .tag{font-size:.7rem;border:1px solid var(--line);border-radius:10px;padding:.1rem .5rem;color:var(--muted)}
+#bizDesk .t-approved,#bizDesk .t-sent,#bizDesk .t-applied{color:var(--ok);border-color:var(--ok)}#bizDesk .t-pending,#bizDesk .t-draft{color:var(--gold);border-color:var(--gold)}
+#bizDesk .thumbs{display:flex;gap:.5rem;flex-wrap:wrap}#bizDesk .thumbs span{position:relative}#bizDesk .thumbs img{object-fit:cover;border-radius:3px}
+#bizDesk .tablewrap{overflow-x:auto}#bizDesk table{width:100%;border-collapse:collapse;font-size:.88rem}#bizDesk th,#bizDesk td{text-align:left;padding:.45rem .5rem;border-bottom:1px solid var(--line);vertical-align:top}
+@media(max-width:700px){#bizDesk .grid2{grid-template-columns:1fr}}
