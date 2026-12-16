@@ -21,17 +21,29 @@ async function loadCatalogue() {
     inStock: x.id in flag ? !!flag[x.id] : null }));
 }
 const stockText = (p) => (p.inStock === false ? "Out of stock" : p.inStock === true ? "In stock" : "Availability to be confirmed");
-const card = (p, reason) => ({ id: p.id, name: p.name, price: p.price, currency: p.currency, category: p.category, stock: stockText(p), reason: reason || "" });
+// Fixed words in the customer's language (English, Urdu, Roman Urdu). Product facts themselves stay as saved in the catalogue.
+const WORDS = {
+  stockIn: { en: "In stock", ur: "اسٹاک میں موجود", roman: "Stock mein maujood" }, stockOut: { en: "Out of stock", ur: "اسٹاک ختم", roman: "Stock khatam" },
+  stockTbc: { en: "Availability to be confirmed", ur: "دستیابی کی تصدیق باقی ہے", roman: "Dastiyabi ki tasdeeq baqi hai" },
+  matches: { en: "Matches: ", ur: "مطابقت: ", roman: "Mutabiqat: " }, details: { en: "See the product page for full details.", ur: "مکمل تفصیل پروڈکٹ کے صفحے پر دیکھیں۔", roman: "Mukammal tafseel product ke page par dekhein." },
+  none: { en: "We could not find a match. Try other words, or ask our team on WhatsApp.", ur: "کوئی مطابقت نہیں ملی۔ دوسرے الفاظ آزمائیں، یا واٹس ایپ پر ہماری ٹیم سے پوچھیں۔", roman: "Koi mutabiqat nahi mili. Doosre alfaaz aazmayein, ya WhatsApp par hamari team se poochein." },
+  quizNone: { en: "No product matches those answers within your budget. Try a higher budget, or ask our team.", ur: "ان جوابات اور آپ کے بجٹ میں کوئی پروڈکٹ نہیں ملی۔ بجٹ بڑھا کر دیکھیں، یا ہماری ٹیم سے پوچھیں۔", roman: "In jawabat aur aap ke budget mein koi product nahi mili. Budget barha kar dekhein, ya hamari team se poochein." },
+  photoNone: { en: "We could not match this photo to one of our products. You can search by name instead.", ur: "یہ تصویر ہماری کسی پروڈکٹ سے نہیں ملی۔ آپ نام سے تلاش کر سکتے ہیں۔", roman: "Ye tasveer hamari kisi product se nahi mili. Aap naam se talash kar sakte hain." },
+  photoLike: { en: "Looks similar to the product in your photo.", ur: "یہ آپ کی تصویر والی پروڈکٹ سے ملتی جلتی ہے۔", roman: "Ye aap ki tasveer wali product se milti julti hai." }
+};
+const say = (k, lang) => (WORDS[k] && (WORDS[k][lang] || WORDS[k].en)) || k;
+const stockLocal = (p, lang) => say(p.inStock === false ? "stockOut" : p.inStock === true ? "stockIn" : "stockTbc", lang);
+const card = (p, reason, lang) => ({ id: p.id, name: p.name, price: p.price, currency: p.currency, category: p.category, stock: stockLocal(p, lang || "en"), out: p.inStock === false, reason: reason || "" });
 
 // ---------- what customers can ask for (English, Roman Urdu, Urdu) ----------
 const CONCERNS = {
-  itching: { label: "Itchy skin", words: ["itch", "itchy", "itching", "kharish", "khujli", "kharesh", "خارش", "खुजली"] },
-  dryness: { label: "Dry skin", words: ["dry", "dryness", "rough", "moistur", "khushki", "khushk", "خشک", "सूखी"] },
-  scalp: { label: "Scalp and hair", words: ["scalp", "hair", "baal", "بال"] },
-  bath: { label: "Bath and soaking", words: ["bath", "soak", "tub", "nahana", "naha", "غسل", "نہا"] },
-  face: { label: "Face, oily or acne-prone", words: ["face", "facial", "oily", "acne", "pimple", "mask", "multani", "chehra", "چہرہ", "مہاس"] },
-  navel: { label: "Navel care", words: ["navel", "naval", "naaf", "belly", "ناف"] },
-  sensitive: { label: "Sensitive skin", words: ["sensitive", "gentle", "soft", "nazuk", "حساس"] }
+  itching: { label: "Itchy skin", ur: "خارش والی جلد", ro: "Kharish wali jild", words: ["itch", "itchy", "itching", "kharish", "khujli", "kharesh", "خارش", "खुजली"] },
+  dryness: { label: "Dry skin", ur: "خشک جلد", ro: "Khushk jild", words: ["dry", "dryness", "rough", "moistur", "khushki", "khushk", "خشک", "सूखी"] },
+  scalp: { label: "Scalp and hair", ur: "کھوپڑی اور بال", ro: "Sar aur baal", words: ["scalp", "hair", "baal", "بال"] },
+  bath: { label: "Bath and soaking", ur: "نہانا اور سوکنگ", ro: "Nahana aur soaking", words: ["bath", "soak", "tub", "nahana", "naha", "غسل", "نہا"] },
+  face: { label: "Face, oily or acne-prone", ur: "چہرہ، تیل والی یا مہاسوں والی جلد", ro: "Chehra, oily ya muhasay wali jild", words: ["face", "facial", "oily", "acne", "pimple", "mask", "multani", "chehra", "چہرہ", "مہاس"] },
+  navel: { label: "Navel care", ur: "ناف کی دیکھ بھال", ro: "Naaf ki dekh bhaal", words: ["navel", "naval", "naaf", "belly", "ناف"] },
+  sensitive: { label: "Sensitive skin", ur: "حساس جلد", ro: "Hassas jild", words: ["sensitive", "gentle", "soft", "nazuk", "حساس"] }
 };
 const CONCERN_KEYS = Object.keys(CONCERNS);
 
@@ -56,7 +68,8 @@ function scoreProduct(p, tags, words) {
   for (const w of words || []) { if (name.includes(w)) score += 3; else if (text.includes(w)) score += 1; }
   return { score, hit };
 }
-function factReason(p, hit, words) {
+function factReason(p, hit, words, lang) {
+  if (lang && lang !== "en") return cut((hit.length ? say("matches", lang) + hit.map((k) => (lang === "ur" ? CONCERNS[k].ur : CONCERNS[k].ro)).join(lang === "ur" ? "، " : ", ") + ". " : "") + say("details", lang), 260);
   const keys = [...hit.flatMap((k) => CONCERNS[k].words.map((w) => w.trim())), ...(words || [])];
   const s = sentences(p.description).find((x) => keys.some((w) => w && x.toLowerCase().includes(w)));
   const lead = hit.length ? "Matches: " + hit.map((k) => CONCERNS[k].label.toLowerCase()).join(", ") + ". " : "";
@@ -64,13 +77,13 @@ function factReason(p, hit, words) {
 }
 
 // ranks the catalogue. budget (PKR) is a hard limit; out-of-stock products are left out.
-function rank(cat, { tags = [], words = [], budget = null, exclude = [], boostCats = [], limit = 4 } = {}) {
+function rank(cat, { tags = [], words = [], budget = null, exclude = [], boostCats = [], limit = 4, lang = "en" } = {}) {
   const out = [];
   for (const p of cat) {
     if (p.inStock === false || exclude.includes(p.id) || (budget && p.price > budget)) continue;
     const { score, hit } = scoreProduct(p, tags, words);
     const boost = boostCats.includes(p.category) ? 1 : 0;
-    if (score + boost > 0) out.push({ p, score: score + boost, reason: factReason(p, hit, words) });
+    if (score + boost > 0) out.push({ p, score: score + boost, reason: factReason(p, hit, words, lang) });
   }
   return out.sort((a, b) => b.score - a.score || a.p.price - b.p.price).slice(0, limit);
 }
@@ -111,24 +124,27 @@ function ingredientMap(cat) {
 // ---------- the AI, used carefully ----------
 const SYS = "You rewrite product facts for a skincare store. Use ONLY the facts given. Never invent ingredients, prices, results or medical benefits. Never say a product cures, treats, heals or guarantees anything. Never give medical advice. Reply with JSON only.";
 function extractJson(t) { const m = String(t || "").match(/\{[\s\S]*\}/); try { return m ? JSON.parse(m[0]) : null; } catch (e) { return null; } }
+// medical-claim words in Urdu / Roman Urdu (the English filter lives in _ai.js)
+const URDU_CLAIM = /علاج|شفا|مکمل ٹھیک|ٹھیک ہو جا|\b(ilaj|ilaaj|shifa|shafa|theek ho ja|pakka theek|guarantee)/i;
+const unsafe = (t) => ai.BAD_CLAIM.test(t) || URDU_CLAIM.test(t);
 const LANGS = { en: "English", ur: "Urdu (Arabic script)", roman: "Roman Urdu (Urdu in English letters)" };
 
 // rewrites the factual reasons in a friendlier way / in the customer's language. Returns {id: text}. Falls back to the original facts.
-async function friendlyReasons(items, lang, goal) {
+async function friendlyReasons(items, lang, goal, byId) {
   if (!ai.configured() || !items.length) return null;
-  const facts = items.map((i) => ({ id: i.id, name: i.name, price: i.price, facts: i.reason }));
+  const facts = items.map((i) => { const p = (byId && byId[i.id]) || {}; return { id: i.id, name: i.name, price: i.price, type: i.category, description: cut(p.description, 320), ingredients: (p.ingredients || []).slice(0, 8) }; });
   const prompt = "Language: " + (LANGS[lang] || LANGS.en) + ". Customer goal: " + cut(goal, 200) + ".\nFor each product write one short, friendly reason (max 30 words) using only its facts. JSON: {\"reasons\":{\"<id>\":\"...\"}}\nPRODUCTS:\n" + JSON.stringify(facts);
   const g = await ai.generate(SYS, [{ role: "user", text: prompt }]);
   if (g.error) return null;
   const j = extractJson(g.text), out = {};
-  if (j && j.reasons && typeof j.reasons === "object") for (const i of items) { const t = cut(j.reasons[i.id], 300); if (t && !ai.BAD_CLAIM.test(t)) out[i.id] = t; }
+  if (j && j.reasons && typeof j.reasons === "object") for (const i of items) { const t = cut(j.reasons[i.id], 300); if (t && !unsafe(t)) out[i.id] = t; }
   return Object.keys(out).length ? out : null;
 }
 // free-text summary (comparison, gift note, insights). Returns text or null.
 async function summarise(prompt) {
   if (!ai.configured()) return null;
   const g = await ai.generate(SYS.replace("JSON only", "plain text, under 90 words"), [{ role: "user", text: cut(prompt, 6000) }]);
-  return g.error || ai.BAD_CLAIM.test(g.text) ? null : cut(g.text, 900);
+  return g.error || unsafe(g.text) ? null : cut(g.text, 900);
 }
 
 // photo search with Gemini vision
@@ -159,4 +175,4 @@ async function sendMail(to, name, subject, html) {
   } catch (e) { return { ok: false, detail: e.message }; }
 }
 
-module.exports = { cut, rows, loadCatalogue, stockText, card, CONCERNS, CONCERN_KEYS, parseBudget, tagsFromText, rank, ingredientInfo, ingredientMap, NOTE, friendlyReasons, summarise, identifyPhoto, sendMail, extractJson };
+module.exports = { cut, rows, loadCatalogue, stockText, say, card, CONCERNS, CONCERN_KEYS, parseBudget, tagsFromText, rank, ingredientInfo, ingredientMap, NOTE, friendlyReasons, summarise, identifyPhoto, sendMail, extractJson };

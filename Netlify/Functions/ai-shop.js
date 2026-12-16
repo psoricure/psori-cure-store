@@ -55,10 +55,10 @@ exports.handler = async (event) => {
 
   const cat = await S.loadCatalogue();
   if (!cat) return json(503, { error: "Products are not available right now. Please try again in a minute." });
-  const byId = Object.fromEntries(cat.map((p) => [p.id, p]));
+  const byId = Object.fromEntries(cat.map((p) => [p.id, p])), C = (p, r) => S.card(p, r, lang);
   const finish = async (ranked, goal) => { // ranked = [{p, reason}] -> cards, with friendlier wording when the AI is available
-    const items = ranked.map((x) => S.card(x.p, x.reason));
-    if (items.length && (lang !== "en" || b.friendly === true) && (await aiOk())) { const f = await S.friendlyReasons(items, lang, goal); if (f) items.forEach((i) => { if (f[i.id]) i.reason = f[i.id]; }); }
+    const items = ranked.map((x) => C(x.p, x.reason));
+    if (items.length && (lang !== "en" || b.friendly === true) && (await aiOk())) { const f = await S.friendlyReasons(items, lang, goal, byId); if (f) items.forEach((i) => { if (f[i.id]) i.reason = f[i.id]; }); }
     return items;
   };
 
@@ -66,8 +66,8 @@ exports.handler = async (event) => {
   if (action === "find") {
     const q = str(b.query, 300); if (q.length < 2) return json(400, { error: "Please tell us what you are looking for." });
     const budget = Number(b.budget) > 0 ? Number(b.budget) : S.parseBudget(q), tags = S.tagsFromText(q);
-    const results = await finish(S.rank(cat, { tags, words: words(q), budget }), q);
-    return json(200, { results, budget, message: results.length ? "" : "We could not find a match. Try other words, or ask our team on WhatsApp." });
+    const results = await finish(S.rank(cat, { lang, tags, words: words(q), budget }), q);
+    return json(200, { results, budget, message: results.length ? "" : S.say("none", lang) });
   }
 
   // ----- discovery quiz -----
@@ -77,8 +77,8 @@ exports.handler = async (event) => {
     const tags = [S.CONCERN_KEYS.includes(a.concern) ? a.concern : null, AREA[a.area] || null].filter(Boolean);
     if (!tags.length) return json(400, { error: "Please answer at least one question." });
     const budget = Number(a.budget) > 0 ? Number(a.budget) : null;
-    const ranked = S.rank(cat, { tags: [...new Set(tags)], budget, limit: 3 });
-    return json(200, { results: await finish(ranked, "quiz: " + tags.join(", ")), message: ranked.length ? "" : "No product matches those answers within your budget. Try a higher budget, or ask our team." });
+    const ranked = S.rank(cat, { lang, tags: [...new Set(tags)], budget, limit: 3 });
+    return json(200, { results: await finish(ranked, "quiz: " + tags.join(", ")), message: ranked.length ? "" : S.say("quizNone", lang) });
   }
 
   // ----- personalised recommendations -----
@@ -94,7 +94,7 @@ exports.handler = async (event) => {
     }
     if (recent.length) { boost.push(...recent.map((id) => byId[id].category)); used.push("products you viewed"); }
     const signal = used.length > 0;
-    let ranked = S.rank(cat, { tags, budget, exclude: [...recent, ...bought], boostCats: boost, limit: 4 });
+    let ranked = S.rank(cat, { lang, tags, budget, exclude: [...recent, ...bought], boostCats: boost, limit: 4 });
     if (!ranked.length) ranked = cat.filter((p) => p.inStock !== false && !recent.includes(p.id)).slice(0, 3).map((p) => ({ p, reason: p.category + "." }));
     const items = await finish(ranked, "personal picks");
     const note = signal ? "Picked using " + used.join(", ") + "." : "Sign in and turn on shopping memory, or take the quick quiz, for picks that suit you.";
@@ -116,7 +116,7 @@ exports.handler = async (event) => {
       ["How to use", ps.map((p) => p.howTo || p.howToNote || "To be confirmed")], ["Precautions", ps.map((p) => p.precautions || "See product page")]].map(([label, values]) => ({ label, values }));
     let summary = null;
     if (await aiOk()) summary = await S.summarise("Language: " + ({ en: "English", ur: "Urdu", roman: "Roman Urdu" }[lang]) + ". Explain in plain words the main differences between these products for a shopper. Use only these facts:\n" + JSON.stringify(ps.map((p) => ({ name: p.name, price: p.price, type: p.category, description: p.description, ingredients: p.ingredients }))));
-    return json(200, { products: ps.map((p) => S.card(p, "")), table, shared, unique, points, summary });
+    return json(200, { products: ps.map((p) => C(p, "")), table, shared, unique, points, summary });
   }
 
   // ----- gift finder -----
@@ -128,17 +128,17 @@ exports.handler = async (event) => {
     pick(0, []);
     const val = (set) => set.reduce((s, p) => s + rel(p), 0) * 10 + new Set(set.map((p) => p.category)).size * 3 + set.length;
     const top = sets.sort((a, z) => val(z) - val(a) || z.reduce((s, p) => s + p.price, 0) - a.reduce((s, p) => s + p.price, 0)).slice(0, 3)
-      .map((set) => ({ products: set.map((p) => S.card(p, "")), total: set.reduce((s, p) => s + p.price, 0), note: set.length > 1 ? "A mix of " + [...new Set(set.map((p) => p.category))].join(" and ").toLowerCase() + "." : "A single product." }));
-    const bundles = (await bundleList(cat)).filter((x) => x.bundle_price <= budget).slice(0, 2).map((x) => ({ ...x, products: x.product_ids.map((id) => S.card(byId[id], "")) }));
+      .map((set) => ({ products: set.map((p) => C(p, "")), total: set.reduce((s, p) => s + p.price, 0), note: set.length > 1 ? "A mix of " + [...new Set(set.map((p) => p.category))].join(" and ").toLowerCase() + "." : "A single product." }));
+    const bundles = (await bundleList(cat)).filter((x) => x.bundle_price <= budget).slice(0, 2).map((x) => ({ ...x, products: x.product_ids.map((id) => C(byId[id], "")) }));
     return json(200, { suggestions: top, bundles, message: top.length ? "To add a gift note, message our team on WhatsApp after you order." : "Nothing fits that budget yet. Try a higher budget." });
   }
 
   // ----- bundles and pairings -----
   if (action === "bundles") {
     const p = byId[str(b.product_id, 64)]; if (!p) return json(400, { error: "Product not found." });
-    const bundles = (await bundleList(cat)).filter((x) => x.product_ids.includes(p.id)).map((x) => ({ ...x, products: x.product_ids.map((id) => S.card(byId[id], "")) }));
+    const bundles = (await bundleList(cat)).filter((x) => x.product_ids.includes(p.id)).map((x) => ({ ...x, products: x.product_ids.map((id) => C(byId[id], "")) }));
     const pairs = cat.filter((x) => x.id !== p.id && x.inStock !== false && x.category !== p.category).slice(0, 3)
-      .map((x) => ({ product: S.card(x, "A different type of product from " + p.name + " (" + x.category + ")."), combined_price: p.price + x.price }));
+      .map((x) => ({ product: C(x, "A different type of product from " + p.name + " (" + x.category + ")."), combined_price: p.price + x.price }));
     return json(200, { bundles, pairings: pairs, note: "Bundle prices are the real store bundles. Pairings are suggestions only and have no discount." });
   }
 
@@ -159,7 +159,7 @@ exports.handler = async (event) => {
     const out = await S.identifyPhoto(m[1], m[2], cat);
     if (!out) return json(502, { error: "Photo search is busy right now. Please try again in a minute." });
     const ids = [...new Set(out.ids)].filter((id) => byId[id]).slice(0, 3);
-    return json(200, { results: ids.map((id) => S.card(byId[id], "Looks similar to the product in your photo.")), message: ids.length ? out.message : "We could not match this photo to one of our products. You can search by name instead." });
+    return json(200, { results: ids.map((id) => C(byId[id], S.say("photoLike", lang))), message: ids.length ? out.message : S.say("photoNone", lang) });
   }
 
   // ===== everything below needs a logged-in customer =====
