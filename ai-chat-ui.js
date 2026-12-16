@@ -27,6 +27,8 @@
   bar.querySelector("#aiKeep").checked = keep;
   bar.querySelector("#aiKeep").onchange = function () { keep = this.checked; SS.set("pc_ai_keep", keep); };
   bar.querySelector("#aiHuman").onclick = function () { handoverForm(); };
+  var nc = document.createElement("button"); nc.type = "button"; nc.textContent = "New AI chat"; nc.hidden = true; bar.appendChild(nc);
+  nc.onclick = function () { chat = null; mode = "ai"; history = []; lastId = 0; clearInterval(timer); timer = null; save(); nc.hidden = true; bubble("New chat started. Ask me anything about our products.", "ai", "AI assistant"); };
 
   function bubble(txt, kind, label) { var d = document.createElement("div"); d.className = "b " + kind; var w = document.createElement("span"); w.className = "who"; w.textContent = label; var t = document.createElement("span"); t.textContent = txt; d.appendChild(w); d.appendChild(t); C.M.appendChild(d); C.M.scrollTop = C.M.scrollHeight; return t; }
   var botLabel = function () { return mode === "ai" ? "AI assistant" : "PSORI CURE team"; };
@@ -44,7 +46,7 @@
       if (r.fallback && !r.reply) { // AI not available: the built-in answer, clearly labelled
         var f = C.fallback(txt); return f.then(function (x) { wait.parentNode.remove(); bubble(x.text, "ai", "Automatic answer"); cards(x.ids); done(txt, x.text); });
       }
-      if (r.reply === null) { wait.parentNode.remove(); if (r.status) { mode = "human"; startPoll(); } return; }
+      if (r.reply === null) { wait.parentNode.remove(); if (r.status) { mode = "human"; startPoll(); } bubble("Your message was sent to our team. They will reply here. To ask the AI assistant instead, press \"New AI chat\".", "team", "PSORI CURE team"); nc.hidden = false; return; }
       wait.parentNode.remove(); bubble(r.reply, "ai", "AI assistant"); cards(r.product_ids);
       if (r.offer_handover) handoverForm();
       done(txt, r.reply);
@@ -66,7 +68,7 @@
       var b = { action: "handover", share: true, name: v("name"), phone: v("phone"), email: v("email"), note: v("note"), history: history };
       if (chat) { b.chat_id = chat.id; b.chat_token = chat.token; }
       window.api("ai-chat", b).then(function (r) {
-        chat = { id: r.chat_id, token: r.chat_token || (chat && chat.token) }; mode = "human"; f.remove(); bubble(r.message + " Reference: " + r.reference + ".", "team", "PSORI CURE team"); save(); startPoll();
+        chat = { id: r.chat_id, token: r.chat_token || (chat && chat.token) }; mode = "human"; nc.hidden = false; f.remove(); bubble(r.message + " Reference: " + r.reference + ".", "team", "PSORI CURE team"); save(); startPoll();
       }).catch(function (x) { err.textContent = x.message; btn.disabled = false; });
     };
     C.M.appendChild(f); C.M.scrollTop = C.M.scrollHeight; f.elements.name.focus();
@@ -85,7 +87,7 @@
   window.PCAI = { on: function () { return on; }, ask: ask };
   window.api("ai-chat").then(function (r) {
     on = !!(r && r.ai); note.hidden = bar.hidden = !on;
-    var s = SS.get("pc_ai"); if (on && s && s.id) { chat = { id: s.id, token: s.token }; mode = s.mode || "ai"; lastId = s.lastId || 0; if (mode === "human") startPoll(); }
+    var s = SS.get("pc_ai"); if (on && s && s.id) { chat = { id: s.id, token: s.token }; mode = s.mode || "ai"; lastId = s.lastId || 0; if (mode === "human") { nc.hidden = false; startPoll(); } }
   }).catch(function () { on = false; });
 
   // saved chats in the customer's account (Support tab)
