@@ -28,6 +28,20 @@ html.a11y-contrast #a11yPanel,html.a11y-contrast #a11yBtn{background:#000;color:
   const apply = () => { html.style.fontSize = base * (1 + s.size * 0.125) + "px"; html.classList.toggle("a11y-contrast", s.contrast); html.classList.toggle("a11y-read", s.read); html.classList.toggle("a11y-calm", s.calm); html.classList.toggle("a11y-links", s.links); };
   apply();
 
+
+  // mobile menu: the header links are hidden on small screens, so a "Menu" button opens them
+  (function () {
+    const nav = document.querySelector("header.top nav"), head = document.querySelector("header.top"); if (!nav || !head || head.querySelector(".menu-btn")) return;
+    const st = document.createElement("style");
+    st.textContent = ".menu-btn{display:none}@media(max-width:760px){header.top{flex-wrap:wrap;row-gap:.5rem}.menu-btn{display:flex;align-items:center;justify-content:center;gap:.6rem;order:99;flex:1 0 100%;background:none;border:1px solid var(--gold,#c9a43a);color:var(--gold,#c9a43a);padding:.7rem 1rem;font:inherit;font-size:1rem;letter-spacing:.12em;text-transform:uppercase;cursor:pointer}header.top nav.open{display:flex;flex-direction:column;order:100;flex:1 0 100%;gap:0;font-size:1.1rem;border:1px solid var(--line,#2b2b2b);background:rgba(10,10,8,.98)}header.top nav.open a{padding:1rem 1.2rem;border-bottom:1px solid var(--line,#2b2b2b)}header.top nav.open a:last-child{border-bottom:0}}";
+    document.head.appendChild(st);
+    const mb = document.createElement("button"); mb.type = "button"; mb.className = "menu-btn"; mb.setAttribute("aria-expanded", "false"); mb.setAttribute("aria-label", "Open menu"); mb.innerHTML = "☰ Menu";
+    head.appendChild(mb);
+    const set = (o) => { nav.classList.toggle("open", o); mb.setAttribute("aria-expanded", String(o)); mb.innerHTML = o ? "✕ Close" : "☰ Menu"; };
+    mb.onclick = () => set(!nav.classList.contains("open"));
+    nav.addEventListener("click", (e) => { if (e.target.closest("a")) set(false); });
+  })();
+
   // skip link
   const main = document.querySelector("main"); if (main) { if (!main.id) main.id = "main"; const a = document.createElement("a"); a.className = "skip"; a.href = "#" + main.id; a.textContent = "Skip to main content"; document.body.prepend(a); }
 
@@ -61,7 +75,7 @@ html.a11y-contrast #a11yPanel,html.a11y-contrast #a11yBtn{background:#000;color:
   function speak(t) { if (!TTS) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(String(t).slice(0, 1500)); u.lang = /[\u0600-\u06FF]/.test(t) ? "ur-PK" : /[\u0900-\u097F]/.test(t) ? "hi-IN" : "en-IN"; speechSynthesis.speak(u); }
   function askAssistant(text) { // not a command: it is a question, so hand it to the shop assistant, which answers in writing and aloud
     const C = window.PCChat; if (!C || !C.askVoice) return 'Sorry, I did not understand "' + text + '".';
-    toggle(false); C.open(true); C.askVoice(text); return "Asking the assistant…";
+    toggle(false); C.open(true); C.askVoice(text, vlang()); return "Asking the assistant…";
   }
   function command(text) {
     const q = String(text).toLowerCase();
@@ -90,7 +104,7 @@ html.a11y-contrast #a11yPanel,html.a11y-contrast #a11yBtn{background:#000;color:
       if (rec) { rec.stop(); return; }
       rec = new SR(); rec.lang = vlang(); rec.interimResults = false; rec.maxAlternatives = 1; note("Listening…");
       rec.onresult = (ev) => note(command(ev.results[0][0].transcript));
-      rec.onerror = (ev) => note(ev.error === "not-allowed" || ev.error === "service-not-allowed" ? "The microphone is blocked. Tap the lock icon next to the web address, open Permissions and allow Microphone. If this page is open inside WhatsApp or another app, open it in Chrome instead." : "I could not hear you. Please try again.");
+      rec.onerror = (ev) => note(ev.error === "not-allowed" || ev.error === "service-not-allowed" ? "The microphone is blocked. Tap the lock icon next to the web address, open Permissions and allow Microphone. If this page is open inside WhatsApp or another app, open it in Chrome instead. You can also tap the microphone key on your phone keyboard and speak." : "I could not hear you. Please try again.");
       rec.onend = () => { rec = null; }; try { rec.start(); } catch (x) { rec = null; } return;
     }
     save(); apply(); sync();

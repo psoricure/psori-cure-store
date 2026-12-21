@@ -36,10 +36,11 @@
   function cards(ids) { var by = {}; C.products().forEach(function (p) { by[p.id] = p; }); (ids || []).forEach(function (id) { if (by[id]) C.card(by[id]); }); }
   function save() { SS.set("pc_ai", chat ? { id: chat.id, token: chat.token, mode: mode, lastId: lastId } : null); }
 
-  function ask(txt) {
+  function ask(txt, opts) {
     if (C.busy()) return; C.busy(true); me(txt);
     var wait = bubble("…", mode === "ai" ? "ai" : "team", botLabel());
     var body = { action: "ask", message: txt, history: history.slice(-10), keep_history: keep && !chat };
+    if (opts && opts.voice) body.voice = opts.voice;
     if (chat) { body.chat_id = chat.id; body.chat_token = chat.token; }
     window.api("ai-chat", body).then(function (r) {
       if (r.chat_id && r.chat_token) { chat = { id: r.chat_id, token: r.chat_token }; save(); }
