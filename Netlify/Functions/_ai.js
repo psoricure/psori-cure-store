@@ -95,11 +95,17 @@ const HUMAN = /\b(human|real person|live agent|agent|representative|support team
 const EMERGENCY = /\b(suicid|kill myself|end my life|can'?t breathe|cannot breathe|difficulty breathing|anaphyla|throat (is )?(closing|swelling)|swollen (face|tongue|lips)|overdose|poison)\b|خودکشی|साँस नहीं/i;
 const BAD_CLAIM = /(?<!not )(?<!n't )(?<!never )(?<!no )\b(cures?|cured|heals? (your )?psoriasis|guarantee[sd]?|100% (safe|effective|natural cure)|clinically proven)\b|stop (taking )?(your )?(medic|prescri)/i;
 // A reply is only blocked when it really claims a cure or guarantee: "we cannot guarantee results" is fine, "this cures psoriasis" is not.
-const NEGATED = /\b(?:not|never|no|cannot|can't|cant|won't|don't|doesn't|unable to|without|nor|nahi|nahin|nhi)\b[^.!?\n]{0,40}?\b(?:cures?|cured|heals?|guarantee[sd]?|clinically proven)\b|\b(?:cures?|guarantee[sd]?)\b[^.!?\n]{0,30}?(?:\bnahi\b|\bnahin\b|\bnhi\b|نہیں|नहीं)/gi;
+const NEGATED = /\b(?:not|never|no|cannot|can't|cant|won't|don't|doesn't|unable to|without|nor|nahi|nahin|nhi)\b[^.!?\n]{0,40}?\b(?:cures?|cured|heals?|guarantee[sd]?|clinically proven)\b|\b(?:cures?|cured|heals?|guarantee[sd]?|clinically proven)\b[^.!?\n]{0,40}?(?:\bnahi\b|\bnahin\b|\bnhi\b|\bnot\b|نہیں|नहीं|नही)/gi;
 const badClaim = (text) => BAD_CLAIM.test(String(text || "").replace(NEGATED, " "));
 // Fixed messages, in the customer's own language (Urdu script, Hindi script, Roman Urdu or English).
 const lang = (m) => { const t = String(m || ""); return /[\u0600-\u06FF]/.test(t) ? "ur" : /[\u0900-\u097F]/.test(t) ? "hi" : /\b(kya|hai|hain|mujhe|aap|nahi|nhi|kaise|kaun|kitna|kitne|ke liye|ki|ka|ke|(?:as)?salam\w*|walaikum\w*|shukriya|mein|main|karo|kar|chahiye|bhai|please)\b/i.test(t) && !/^[\s\w'.,?!-]*\b(the|what|how|is|are|do|you|your)\b/i.test(t) ? "rur" : "en"; };
+// A plain greeting gets a fixed, friendly reply (no AI call, no surprises).
+const GREETING = /^\s*(?:(?:as+alam\w*|salam\w*|slm|aoa|walaikum\w*|wa\s*alaikum\w*|walikum\w*|hello+|hi+|hey+|namaste|good\s+(?:morning|afternoon|evening))(?:[\s-]+(?:o|u|wa|va)?[\s-]*(?:alaikum|alikum|walaikum|walikum|salam|there|sir|madam|ji|bhai))?|السلام\s*علیکم|وعلیکم\s*السلام|سلام|ہیلو|नमस्ते|नमस्कार|सलाम|हेलो|हैलो|अस्सलामु\s*अलैकुम)[\s!.,،۔?]*$/i;
 const MSG = {
+  hello: { en: "Hello! Welcome to PSORI CURE. How can I help you today? You can ask about our products, prices, delivery or your order.",
+    rur: "Walaikum assalam! PSORI CURE mein khush aamdeed. Main aap ki kya madad kar sakti hun? Aap products, prices, delivery ya apne order ke baare mein pooch sakte hain.",
+    ur: "وعلیکم السلام! PSORI CURE میں خوش آمدید۔ میں آپ کی کیا مدد کر سکتی ہوں؟ آپ پروڈکٹس، قیمتوں، ڈیلیوری یا اپنے آرڈر کے بارے میں پوچھ سکتے ہیں۔",
+    hi: "वालेकुम अस्सलाम! PSORI CURE में आपका स्वागत है। मैं आपकी क्या मदद कर सकती हूँ? आप प्रोडक्ट, कीमत, डिलीवरी या अपने ऑर्डर के बारे में पूछ सकते हैं।" },
   safe: { en: "I can share what our product information says, but I cannot make medical claims or give medical advice. For your skin condition or medicines, please speak to a qualified doctor or dermatologist. I can show you our product details, or connect you with our team.",
     rur: "Main apni product information bata sakti hun, lekin medical claim ya medical mashwara nahi de sakti. Apni skin ki condition ya dawai ke liye please doctor ya dermatologist se baat karein. Main aap ko products ki details dikha sakti hun ya hamari team se mila sakti hun.",
     ur: "میں اپنی پروڈکٹ کی معلومات بتا سکتی ہوں، لیکن طبی دعویٰ یا طبی مشورہ نہیں دے سکتی۔ اپنی جلد کی کیفیت یا دوا کے لیے براہ کرم ڈاکٹر یا ڈرمیٹالوجسٹ سے بات کریں۔ میں آپ کو پروڈکٹس کی تفصیل دکھا سکتی ہوں یا ہماری ٹیم سے ملا سکتی ہوں۔",
@@ -119,4 +125,4 @@ const MSG = {
 const say = (key, message) => MSG[key][lang(message)] || MSG[key].en;
 const SAFE_FALLBACK = MSG.safe.en, EMERGENCY_REPLY = MSG.emergency.en;
 
-module.exports = { say, lang, badClaim, configured, key, api, models, catalogue, systemPrompt, generate, HUMAN, EMERGENCY, BAD_CLAIM, SAFE_FALLBACK, EMERGENCY_REPLY, cut };
+module.exports = { GREETING, say, lang, badClaim, configured, key, api, models, catalogue, systemPrompt, generate, HUMAN, EMERGENCY, BAD_CLAIM, SAFE_FALLBACK, EMERGENCY_REPLY, cut };

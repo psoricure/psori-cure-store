@@ -51,6 +51,7 @@ exports.handler = async (event) => {
     if (ai.EMERGENCY.test(message)) { const er = ai.say("emergency", message); await save(er); return json(200, { reply: er, sender: "ai", emergency: true, chat_id: chat && chat.id }); }
     if (ai.HUMAN.test(message)) return json(200, { reply: ai.say("human", message), sender: "ai", offer_handover: true, chat_id: chat && chat.id });
     if (!aiOn) return json(200, { fallback: true, reason: "not_configured" });
+    if (ai.GREETING.test(message)) { const gr = ai.say("hello", message); await save(gr); return json(200, { reply: gr, sender: "ai", chat_id: chat && chat.id }); }
     if (!(await allowed({ headers: { "x-nf-client-connection-ip": "all-visitors" } }, "aiday", Math.max(20, Number(aic.daily_limit) || DAILY()), 86400)))
       return json(200, { fallback: true, reason: "limit", reply: ai.say("limit", message), offer_handover: true });
 
@@ -70,7 +71,8 @@ exports.handler = async (event) => {
       const msg = ai.say(g.error === "busy" ? "busy" : "down", message);
       return json(200, { fallback: true, reason: g.error, reply: msg, offer_handover: true, ...out });
     }
-    const reply = ai.badClaim(g.text) ? ai.say("safe", message) : g.text;
+    const blocked = ai.badClaim(g.text); if (blocked) console.error("AI reply blocked by the safety check:", String(g.text).slice(0, 400));
+    const reply = blocked ? ai.say("safe", message) : g.text;
     await save(reply);
     const lower = reply.toLowerCase(), ids = sys.products.filter((p) => lower.includes(String(p.name).toLowerCase())).map((p) => p.id).slice(0, 4);
     return json(200, { reply, sender: "ai", product_ids: ids, chat_id: chat && chat.id, ...out, ...(out.chat_token ? {} : {}) });
