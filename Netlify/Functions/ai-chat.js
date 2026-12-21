@@ -48,11 +48,11 @@ exports.handler = async (event) => {
     }
     const out = {};
     const save = async (reply) => { if (chat) { await addMsg(chat.id, "customer", message); if (reply) await addMsg(chat.id, "ai", reply); await touch(chat.id); } };
-    if (ai.EMERGENCY.test(message)) { await save(ai.EMERGENCY_REPLY); return json(200, { reply: ai.EMERGENCY_REPLY, sender: "ai", emergency: true, chat_id: chat && chat.id }); }
-    if (ai.HUMAN.test(message)) return json(200, { reply: "Of course. I can connect you with our team. They will reply here and by phone or email.", sender: "ai", offer_handover: true, chat_id: chat && chat.id });
+    if (ai.EMERGENCY.test(message)) { const er = ai.say("emergency", message); await save(er); return json(200, { reply: er, sender: "ai", emergency: true, chat_id: chat && chat.id }); }
+    if (ai.HUMAN.test(message)) return json(200, { reply: ai.say("human", message), sender: "ai", offer_handover: true, chat_id: chat && chat.id });
     if (!aiOn) return json(200, { fallback: true, reason: "not_configured" });
     if (!(await allowed({ headers: { "x-nf-client-connection-ip": "all-visitors" } }, "aiday", Math.max(20, Number(aic.daily_limit) || DAILY()), 86400)))
-      return json(200, { fallback: true, reason: "limit", reply: "Our assistant has reached its limit for today. You can still ask our team on WhatsApp or through the contact form.", offer_handover: true });
+      return json(200, { fallback: true, reason: "limit", reply: ai.say("limit", message), offer_handover: true });
 
     const user = await getUser(event), me = user ? await getCustomer(user) : null;
     if (!chat && b.keep_history === true) { const n = await newChat(me, {}); if (n) { chat = n.chat; out.chat_id = chat.id; out.chat_token = n.token; } }
@@ -61,12 +61,16 @@ exports.handler = async (event) => {
     let turns = cleanTurns(b.history);
     if (chat) { const h = await sb("/rest/v1/ai_chat_messages?select=sender,body&chat_id=eq." + chat.id + "&order=id.desc&limit=10"); turns = rows(h).reverse().filter((m) => m.sender !== "system").map((m) => ({ role: m.sender === "customer" ? "user" : "model", text: m.body })); }
     turns.push({ role: "user", text: message });
-    const g = await ai.generate(sys.text, turns);
+    let g = await ai.generate(sys.text, turns);
+    if (!g.error && ai.badClaim(g.text)) { // draft claimed a cure/guarantee: ask once more for a safe answer in the same language before falling back
+      const g2 = await ai.generate(sys.text + "\n\nIMPORTANT: your previous draft contained a claim that is not allowed (cure, heal, guarantee or clinical proof). Answer again in the customer's language, without any such claim, using only the facts.", turns);
+      if (!g2.error && !ai.badClaim(g2.text)) g = g2;
+    }
     if (g.error) {
-      const msg = g.error === "busy" ? "Our assistant is very busy right now. Please try again in a minute, or ask our team." : "Our assistant is not available right now. You can ask our team on WhatsApp or through the contact form.";
+      const msg = ai.say(g.error === "busy" ? "busy" : "down", message);
       return json(200, { fallback: true, reason: g.error, reply: msg, offer_handover: true, ...out });
     }
-    const reply = ai.BAD_CLAIM.test(g.text) ? ai.SAFE_FALLBACK : g.text;
+    const reply = ai.badClaim(g.text) ? ai.say("safe", message) : g.text;
     await save(reply);
     const lower = reply.toLowerCase(), ids = sys.products.filter((p) => lower.includes(String(p.name).toLowerCase())).map((p) => p.id).slice(0, 4);
     return json(200, { reply, sender: "ai", product_ids: ids, chat_id: chat && chat.id, ...out, ...(out.chat_token ? {} : {}) });

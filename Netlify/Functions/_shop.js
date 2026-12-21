@@ -126,7 +126,7 @@ const SYS = "You rewrite product facts for a skincare store. Use ONLY the facts 
 function extractJson(t) { const m = String(t || "").match(/\{[\s\S]*\}/); try { return m ? JSON.parse(m[0]) : null; } catch (e) { return null; } }
 // medical-claim words in Urdu / Roman Urdu (the English filter lives in _ai.js)
 const URDU_CLAIM = /علاج|شفا|مکمل ٹھیک|ٹھیک ہو جا|\b(ilaj|ilaaj|shifa|shafa|theek ho ja|pakka theek|guarantee)/i;
-const unsafe = (t) => ai.BAD_CLAIM.test(t) || URDU_CLAIM.test(t);
+const unsafe = (t) => ai.badClaim(t) || URDU_CLAIM.test(t);
 const LANGS = { en: "English", ur: "Urdu (Arabic script)", roman: "Roman Urdu (Urdu in English letters)" };
 
 // rewrites the factual reasons in a friendlier way / in the customer's language. Returns {id: text}. Falls back to the original facts.

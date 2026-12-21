@@ -29,7 +29,7 @@ async function aiReply(from, body) {
       if (!turns.length || turns[turns.length - 1].role !== "user") turns.push({ role: "user", text: body });
       const g = await ai.generate(sys.text + "\nThis is WhatsApp: keep answers short and plain text.", turns);
       if (g.error) return;
-      reply = ai.BAD_CLAIM.test(g.text) ? ai.SAFE_FALLBACK : g.text;
+      reply = ai.badClaim(g.text) ? ai.SAFE_FALLBACK : g.text;
     }
     const r = await wa.sendText(from, reply);
     await sb("/rest/v1/whatsapp_messages", { method: "POST", body: { wa_id: from, direction: "out", body: reply, wamid: r.id || null, status: r.ok ? "sent" : "failed", staff: "AI assistant" } });

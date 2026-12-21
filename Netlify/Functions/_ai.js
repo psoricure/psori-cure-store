@@ -49,7 +49,7 @@ async function ordersFor(customer) {
     items: (o.items || []).map((i) => i.product_name + " x" + i.quantity).join(", "), courier: ((o.shipments || [])[0] || {}).courier || null, tracking: ((o.shipments || [])[0] || {}).tracking_number || null }));
 }
 
-const RULES = `You are the PSORI CURE shopping assistant for a small skincare store. Be warm, brief and clear (usually under 120 words). Reply in the language the customer writes in (English, Urdu, Roman Urdu or Hindi).
+const RULES = `You are the PSORI CURE shopping assistant for a small skincare store. Be warm, brief and clear (usually under 120 words). Always reply in the same language and script the customer writes in, whatever it is (for example English, Urdu, Roman Urdu, Hindi, Arabic, Chinese or Turkish). If the customer only greets you (for example 'assalamualaikum' or 'hi'), greet them back warmly in the same style and ask how you can help. Never refuse a message only because of its language.
 ONLY use the facts below. If something is not in the facts, say you do not have that information and offer to connect the customer with the human team. Never guess.
 Never invent ingredients, usage instructions, prices, stock, discounts, delivery times, policies or medical evidence.
 Medical safety: you are not a doctor. Never diagnose psoriasis or any skin condition. Never say a product cures, treats, heals or guarantees results. Do not claim clinical proof. Our products are skincare products for skin prone to dryness and itching; describe them only as the facts say.
@@ -94,7 +94,29 @@ async function generate(system, turns) {
 const HUMAN = /\b(human|real person|live agent|agent|representative|support team|customer care|talk to (a |some)?(one|person|someone)|insan|banda|aadmi|admi)\b|بندے|انسان|کسٹمر کیئر|इंसान|एजेंट|इंसानी/i;
 const EMERGENCY = /\b(suicid|kill myself|end my life|can'?t breathe|cannot breathe|difficulty breathing|anaphyla|throat (is )?(closing|swelling)|swollen (face|tongue|lips)|overdose|poison)\b|خودکشی|साँस नहीं/i;
 const BAD_CLAIM = /(?<!not )(?<!n't )(?<!never )(?<!no )\b(cures?|cured|heals? (your )?psoriasis|guarantee[sd]?|100% (safe|effective|natural cure)|clinically proven)\b|stop (taking )?(your )?(medic|prescri)/i;
-const SAFE_FALLBACK = "I can share what our product information says, but I cannot make medical claims or give medical advice. For your skin condition or medicines, please speak to a qualified doctor or dermatologist. I can show you our product details, or connect you with our team.";
-const EMERGENCY_REPLY = "This sounds serious. Please contact your local emergency services or go to the nearest hospital right now. I am an online shopping assistant and cannot help with emergencies.";
+// A reply is only blocked when it really claims a cure or guarantee: "we cannot guarantee results" is fine, "this cures psoriasis" is not.
+const NEGATED = /\b(?:not|never|no|cannot|can't|cant|won't|don't|doesn't|unable to|without|nor|nahi|nahin|nhi)\b[^.!?\n]{0,40}?\b(?:cures?|cured|heals?|guarantee[sd]?|clinically proven)\b|\b(?:cures?|guarantee[sd]?)\b[^.!?\n]{0,30}?(?:\bnahi\b|\bnahin\b|\bnhi\b|نہیں|नहीं)/gi;
+const badClaim = (text) => BAD_CLAIM.test(String(text || "").replace(NEGATED, " "));
+// Fixed messages, in the customer's own language (Urdu script, Hindi script, Roman Urdu or English).
+const lang = (m) => { const t = String(m || ""); return /[\u0600-\u06FF]/.test(t) ? "ur" : /[\u0900-\u097F]/.test(t) ? "hi" : /\b(kya|hai|hain|mujhe|aap|nahi|nhi|kaise|kaun|kitna|kitne|ke liye|ki|ka|ke|(?:as)?salam\w*|walaikum\w*|shukriya|mein|main|karo|kar|chahiye|bhai|please)\b/i.test(t) && !/^[\s\w'.,?!-]*\b(the|what|how|is|are|do|you|your)\b/i.test(t) ? "rur" : "en"; };
+const MSG = {
+  safe: { en: "I can share what our product information says, but I cannot make medical claims or give medical advice. For your skin condition or medicines, please speak to a qualified doctor or dermatologist. I can show you our product details, or connect you with our team.",
+    rur: "Main apni product information bata sakti hun, lekin medical claim ya medical mashwara nahi de sakti. Apni skin ki condition ya dawai ke liye please doctor ya dermatologist se baat karein. Main aap ko products ki details dikha sakti hun ya hamari team se mila sakti hun.",
+    ur: "میں اپنی پروڈکٹ کی معلومات بتا سکتی ہوں، لیکن طبی دعویٰ یا طبی مشورہ نہیں دے سکتی۔ اپنی جلد کی کیفیت یا دوا کے لیے براہ کرم ڈاکٹر یا ڈرمیٹالوجسٹ سے بات کریں۔ میں آپ کو پروڈکٹس کی تفصیل دکھا سکتی ہوں یا ہماری ٹیم سے ملا سکتی ہوں۔",
+    hi: "मैं अपनी प्रोडक्ट जानकारी बता सकती हूँ, लेकिन मेडिकल दावा या मेडिकल सलाह नहीं दे सकती। अपनी त्वचा की स्थिति या दवा के लिए कृपया डॉक्टर या डर्मेटोलॉजिस्ट से बात करें। मैं आपको प्रोडक्ट की जानकारी दिखा सकती हूँ या हमारी टीम से मिला सकती हूँ।" },
+  emergency: { en: "This sounds serious. Please contact your local emergency services or go to the nearest hospital right now. I am an online shopping assistant and cannot help with emergencies.",
+    rur: "Ye serious lag raha hai. Please abhi apni local emergency service se rabta karein ya qareebi hospital jayein. Main ek online shopping assistant hun aur emergency mein madad nahi kar sakti.",
+    ur: "یہ سنجیدہ لگ رہا ہے۔ براہ کرم ابھی اپنی مقامی ایمرجنسی سروس سے رابطہ کریں یا قریبی ہسپتال جائیں۔ میں آن لائن شاپنگ اسسٹنٹ ہوں اور ایمرجنسی میں مدد نہیں کر سکتی۔",
+    hi: "यह गंभीर लग रहा है। कृपया अभी अपनी स्थानीय इमरजेंसी सेवा से संपर्क करें या नज़दीकी अस्पताल जाएँ। मैं ऑनलाइन शॉपिंग असिस्टेंट हूँ और इमरजेंसी में मदद नहीं कर सकती।" },
+  human: { en: "Of course. I can connect you with our team. They will reply here and by phone or email.",
+    rur: "Bilkul. Main aap ko hamari team se mila sakti hun. Wo yahan aur phone ya email par jawab dein gay.",
+    ur: "ضرور۔ میں آپ کو ہماری ٹیم سے ملا سکتی ہوں۔ وہ یہاں اور فون یا ای میل پر جواب دیں گے۔",
+    hi: "ज़रूर। मैं आपको हमारी टीम से मिला सकती हूँ। वे यहाँ और फ़ोन या ईमेल पर जवाब देंगे।" },
+  busy: { en: "Our assistant is very busy right now. Please try again in a minute, or ask our team.", rur: "Hamari assistant abhi bohat masroof hai. Please ek minute baad dobara koshish karein ya team se poochein.", ur: "ہماری اسسٹنٹ ابھی بہت مصروف ہے۔ براہ کرم ایک منٹ بعد دوبارہ کوشش کریں یا ٹیم سے پوچھیں۔", hi: "हमारी असिस्टेंट अभी बहुत व्यस्त है। कृपया एक मिनट बाद फिर कोशिश करें या टीम से पूछें।" },
+  down: { en: "Our assistant is not available right now. You can ask our team on WhatsApp or through the contact form.", rur: "Hamari assistant abhi available nahi hai. Aap WhatsApp ya contact form se team se pooch sakte hain.", ur: "ہماری اسسٹنٹ ابھی دستیاب نہیں ہے۔ آپ واٹس ایپ یا رابطہ فارم کے ذریعے ٹیم سے پوچھ سکتے ہیں۔", hi: "हमारी असिस्टेंट अभी उपलब्ध नहीं है। आप WhatsApp या संपर्क फ़ॉर्म से टीम से पूछ सकते हैं।" },
+  limit: { en: "Our assistant has reached its limit for today. You can still ask our team on WhatsApp or through the contact form.", rur: "Hamari assistant aaj ki limit tak pahunch gayi hai. Aap phir bhi WhatsApp ya contact form se team se pooch sakte hain.", ur: "ہماری اسسٹنٹ آج کی حد تک پہنچ گئی ہے۔ آپ پھر بھی واٹس ایپ یا رابطہ فارم سے ٹیم سے پوچھ سکتے ہیں۔", hi: "हमारी असिस्टेंट आज की सीमा तक पहुँच गई है। आप फिर भी WhatsApp या संपर्क फ़ॉर्म से टीम से पूछ सकते हैं।" }
+};
+const say = (key, message) => MSG[key][lang(message)] || MSG[key].en;
+const SAFE_FALLBACK = MSG.safe.en, EMERGENCY_REPLY = MSG.emergency.en;
 
-module.exports = { configured, key, api, models, catalogue, systemPrompt, generate, HUMAN, EMERGENCY, BAD_CLAIM, SAFE_FALLBACK, EMERGENCY_REPLY, cut };
+module.exports = { say, lang, badClaim, configured, key, api, models, catalogue, systemPrompt, generate, HUMAN, EMERGENCY, BAD_CLAIM, SAFE_FALLBACK, EMERGENCY_REPLY, cut };
