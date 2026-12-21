@@ -38,7 +38,7 @@ exports.handler = async (event) => {
   const action = str(b.action, 12);
 
   if (action === "ask") {
-    const message = str(b.message, 500);
+    const message = str(b.message, 500), voice = ["ur", "hi", "en"].includes(b.voice) ? b.voice : "", t0 = Date.now();
     if (!message) return json(400, { error: "Please type your question." });
     if (!(await allowed(event, "aichat", 25, 600))) return tooMany();
     let chat = await loadChat(b);
@@ -51,7 +51,7 @@ exports.handler = async (event) => {
     if (ai.EMERGENCY.test(message)) { const er = ai.say("emergency", message); await save(er); return json(200, { reply: er, sender: "ai", emergency: true, chat_id: chat && chat.id }); }
     if (ai.HUMAN.test(message)) return json(200, { reply: ai.say("human", message), sender: "ai", offer_handover: true, chat_id: chat && chat.id });
     if (!aiOn) return json(200, { fallback: true, reason: "not_configured" });
-    if (ai.GREETING.test(message)) { const gr = ai.say("hello", message); await save(gr); return json(200, { reply: gr, sender: "ai", chat_id: chat && chat.id }); }
+    if (ai.GREETING.test(message)) { const gr = ai.say("hello", message, voice); await save(gr); return json(200, { reply: gr, sender: "ai", chat_id: chat && chat.id }); }
     if (!(await allowed({ headers: { "x-nf-client-connection-ip": "all-visitors" } }, "aiday", Math.max(20, Number(aic.daily_limit) || DAILY()), 86400)))
       return json(200, { fallback: true, reason: "limit", reply: ai.say("limit", message), offer_handover: true });
 
@@ -62,15 +62,17 @@ exports.handler = async (event) => {
     let turns = cleanTurns(b.history);
     if (chat) { const h = await sb("/rest/v1/ai_chat_messages?select=sender,body&chat_id=eq." + chat.id + "&order=id.desc&limit=10"); turns = rows(h).reverse().filter((m) => m.sender !== "system").map((m) => ({ role: m.sender === "customer" ? "user" : "model", text: m.body })); }
     turns.push({ role: "user", text: message });
-    let g = await ai.generate(sys.text, turns);
-    if (!g.error && ai.badClaim(g.text)) { // draft claimed a cure/guarantee: ask once more for a safe answer in the same language before falling back
-      const g2 = await ai.generate(sys.text + "\n\nIMPORTANT: your previous draft contained a claim that is not allowed (cure, heal, guarantee or clinical proof). Answer again in the customer's language, without any such claim, using only the facts.", turns);
+    const sysText = sys.text + ai.voiceNote(voice), deadline = t0 + 12000;
+    let g = await ai.generate(sysText, turns, deadline);
+    if (!g.error && ai.badClaim(g.text) && Date.now() - t0 < 4500) { // draft claimed a cure/guarantee: ask once more for a safe answer in the same language before falling back
+      const g2 = await ai.generate(sysText + "\n\nIMPORTANT: your previous draft contained a claim that is not allowed (cure, heal, guarantee or clinical proof). Answer again in the customer's language, without any such claim, using only the facts.", turns, deadline);
       if (!g2.error && !ai.badClaim(g2.text)) g = g2;
     }
     if (g.error) {
-      const msg = ai.say(g.error === "busy" ? "busy" : "down", message);
+      const msg = ai.say(g.error === "busy" ? "busy" : "down", message, voice);
       return json(200, { fallback: true, reason: g.error, reply: msg, offer_handover: true, ...out });
     }
+    console.log("ai-chat answered in", Date.now() - t0, "ms", g.model || g.error || "");
     const blocked = ai.badClaim(g.text); if (blocked) console.error("AI reply blocked by the safety check:", String(g.text).slice(0, 400));
     const reply = blocked ? ai.say("safe", message) : g.text;
     await save(reply);
