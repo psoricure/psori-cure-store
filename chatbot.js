@@ -361,28 +361,58 @@
     if (show) { if (!M.children.length) { say(L.en.hello, "bot"); chips(L.en, CHIPQ.en); } I.focus(); }
   }
   box.querySelector("#pcX").onclick = function () { open(false); };
-  // voice typing: speak the question in Urdu, Hindi/Roman Urdu or English (Chrome and similar browsers)
+  // voice typing: speak the question in Urdu, Hindi/Roman Urdu or English (Chrome and similar browsers). A question asked by voice is answered aloud too.
+  var voiceNext = false;
+  function pickVoice(lang) {
+    var vs = (window.speechSynthesis && speechSynthesis.getVoices()) || [], l = lang.toLowerCase();
+    var ex = vs.filter(function (v) { return v.lang.toLowerCase().replace("_", "-") === l; })[0];
+    return ex || vs.filter(function (v) { return v.lang.toLowerCase().slice(0, 2) === l.slice(0, 2); })[0] || null;
+  }
+  function speak(text) {
+    if (!("speechSynthesis" in window)) return;
+    var parts = String(text).replace(/\s+/g, " ").trim().slice(0, 700).split(/(?<=[.!?\u06D4\u061F])\s+/).filter(Boolean), missing = false;
+    speechSynthesis.cancel();
+    parts.forEach(function (t) {
+      var ar = (t.match(/[\u0600-\u06FF]/g) || []).length, dv = (t.match(/[\u0900-\u097F]/g) || []).length, la = (t.match(/[A-Za-z]/g) || []).length;
+      if (!ar && !dv && !la) return;
+      var lang = ar >= dv && ar >= la ? "ur-PK" : dv >= la ? "hi-IN" : "en-IN", v = pickVoice(lang);
+      if (!v && speechSynthesis.getVoices().length && lang !== "en-IN") { missing = true; return; }
+      var u = new SpeechSynthesisUtterance(t); u.lang = lang; if (v) u.voice = v; speechSynthesis.speak(u);
+    });
+    if (missing) say("Your device has no voice for this language, so I can only show the answer in writing. English and Roman Urdu answers can be read aloud.", "bot");
+  }
+  new MutationObserver(function (ms) {
+    if (!voiceNext) return;
+    ms.forEach(function (m) { m.addedNodes.forEach(function (n) {
+      if (!voiceNext || !n.classList || !n.classList.contains("b") || n.classList.contains("me")) return;
+      var c = n.cloneNode(true), w = c.querySelector(".who"); if (w) w.remove();
+      var t = c.textContent.trim(); if (!t || t === "…" || t === "...") return;
+      voiceNext = false; speak(t);
+    }); });
+  }).observe(M, { childList: true });
+  function askVoice(t) { voiceNext = true; ask(t); setTimeout(function () { voiceNext = false; }, 40000); }
   (function () {
     var SR = window.SpeechRecognition || window.webkitSpeechRecognition, mic = box.querySelector("#pcMic"), vl = box.querySelector("#pcVL");
     if (!SR) return;
-    var LANGS = [["ur-PK", "\u0627\u0631\u062F\u0648"], ["hi-IN", "\u0939\u093F\u0902/RU"], ["en-IN", "EN"]], cur = 0, rec = null;
+    var LANGS = [["ur-PK", "\u0627\u0631\u062F\u0648"], ["hi-IN", "\u0939\u093F\u0902/RU"], ["en-IN", "EN"]], cur = 0, rec = null, ph0 = "";
     try { var sv = localStorage.getItem("pc_vl"); LANGS.forEach(function (l, i) { if (l[0] === sv) cur = i; }); } catch (e) {}
     mic.hidden = vl.hidden = false; vl.textContent = LANGS[cur][1];
     vl.onclick = function () { cur = (cur + 1) % LANGS.length; vl.textContent = LANGS[cur][1]; try { localStorage.setItem("pc_vl", LANGS[cur][0]); } catch (e) {} };
     mic.onclick = function () {
       if (rec) { rec.stop(); return; }
-      rec = new SR(); rec.lang = LANGS[cur][0]; rec.interimResults = false; rec.maxAlternatives = 1; mic.classList.add("on"); I.placeholder = "\uD83C\uDFA4 \u2026";
-      rec.onresult = function (ev) { var t = ev.results[0][0].transcript; I.value = t; ask(t); };
-      rec.onerror = function (ev) { I.placeholder = ev.error === "not-allowed" ? "Microphone is blocked in your browser settings" : "I could not hear you, please try again"; };
-      rec.onend = function () { rec = null; mic.classList.remove("on"); };
-      try { rec.start(); } catch (e) { rec = null; mic.classList.remove("on"); }
+      if (window.speechSynthesis) speechSynthesis.getVoices();
+      ph0 = I.placeholder; rec = new SR(); rec.lang = LANGS[cur][0]; rec.interimResults = false; rec.maxAlternatives = 1; mic.classList.add("on"); I.placeholder = "\uD83C\uDFA4 Listening\u2026";
+      rec.onresult = function (ev) { var t = ev.results[0][0].transcript; I.value = t; askVoice(t); };
+      rec.onerror = function (ev) { say(ev.error === "not-allowed" || ev.error === "service-not-allowed" ? "The microphone is blocked. Tap the lock icon next to the web address, open Permissions, and allow Microphone. If this page is open inside WhatsApp or another app, open it in Chrome instead." : "I could not hear you. Please try again.", "bot"); };
+      rec.onend = function () { rec = null; mic.classList.remove("on"); I.placeholder = ph0; };
+      try { rec.start(); } catch (e) { rec = null; mic.classList.remove("on"); I.placeholder = ph0; }
     };
   })();
   box.querySelector("#pcF").onsubmit = function (e) { e.preventDefault(); ask(I.value); };
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !box.hidden) open(false); });
 
   // hooks for the AI layer (ai-chat-ui.js)
-  window.PCChat = { box: box, M: M, I: I, C: C, products: products, say: say, card: function (p) { card(p, L.en); }, fallback: function (t) { return replyAny(t, products()); }, open: open, ask: ask,
+  window.PCChat = { box: box, M: M, I: I, C: C, products: products, say: say, card: function (p) { card(p, L.en); }, fallback: function (t) { return replyAny(t, products()); }, open: open, ask: ask, askVoice: askVoice,
     busy: function (v) { if (v !== undefined) busy = v; return busy; }, hello: function () { return L.en.hello; } };
   document.head.appendChild(Object.assign(document.createElement("script"), { src: "/ai-chat-ui.js" }));
 

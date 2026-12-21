@@ -59,12 +59,9 @@ html.a11y-contrast #a11yPanel,html.a11y-contrast #a11yBtn{background:#000;color:
   if (vsel) vsel.onchange = () => { try { localStorage.setItem("pc_vl", vsel.value); } catch (x) {} };
   const vlang = () => (vsel && vsel.value) || ((document.documentElement.lang || "en") === "ur" ? "ur-PK" : "en-IN");
   function speak(t) { if (!TTS) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(String(t).slice(0, 1500)); u.lang = /[\u0600-\u06FF]/.test(t) ? "ur-PK" : /[\u0900-\u097F]/.test(t) ? "hi-IN" : "en-IN"; speechSynthesis.speak(u); }
-  function askAssistant(text) { // not a command: it is a question, so hand it to the shop assistant and read the answer aloud
-    const C = window.PCChat; if (!C || !C.ask) return 'Sorry, I did not understand "' + text + '".';
-    toggle(false); C.open(true);
-    const mo = new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.classList && n.classList.contains("b") && !n.classList.contains("me") && n.textContent.trim().length > 1 && n.textContent.trim() !== "…") { speak(n.textContent); mo.disconnect(); return; } });
-    mo.observe(C.M, { childList: true }); setTimeout(() => mo.disconnect(), 30000);
-    C.ask(text); return "Asking the assistant…";
+  function askAssistant(text) { // not a command: it is a question, so hand it to the shop assistant, which answers in writing and aloud
+    const C = window.PCChat; if (!C || !C.askVoice) return 'Sorry, I did not understand "' + text + '".';
+    toggle(false); C.open(true); C.askVoice(text); return "Asking the assistant…";
   }
   function command(text) {
     const q = String(text).toLowerCase();
@@ -93,7 +90,7 @@ html.a11y-contrast #a11yPanel,html.a11y-contrast #a11yBtn{background:#000;color:
       if (rec) { rec.stop(); return; }
       rec = new SR(); rec.lang = vlang(); rec.interimResults = false; rec.maxAlternatives = 1; note("Listening…");
       rec.onresult = (ev) => note(command(ev.results[0][0].transcript));
-      rec.onerror = (ev) => note(ev.error === "not-allowed" ? "Microphone permission was blocked." : "I could not hear you. Please try again.");
+      rec.onerror = (ev) => note(ev.error === "not-allowed" || ev.error === "service-not-allowed" ? "The microphone is blocked. Tap the lock icon next to the web address, open Permissions and allow Microphone. If this page is open inside WhatsApp or another app, open it in Chrome instead." : "I could not hear you. Please try again.");
       rec.onend = () => { rec = null; }; try { rec.start(); } catch (x) { rec = null; } return;
     }
     save(); apply(); sync();
