@@ -267,7 +267,7 @@
       return out(fill(S.about, { name: n, price: Number(named.price).toLocaleString("en-PK"), desc: named.description || "" }), [named.id]);
     }
 
-    if (R.track.test(t)) return out(S.track, [], { href: "index.html#track", label: S.trackBtn });
+    if (R.track.test(t)) return out(S.track, [], { href: "/#track", label: S.trackBtn });
     if (R.delivery.test(t)) return out(S.delivery);
     if (R.payment.test(t)) return out(S.payment);
 
@@ -311,12 +311,16 @@
     "#pcChat .pc .a button[data-add]{background:#c9a43a;color:#111}#pcChat .pc .a button[disabled]{opacity:.5;cursor:not-allowed}" +
     "#pcChat .cc{display:flex;gap:6px;flex-wrap:wrap;padding:0 12px 8px}#pcChat .cc button{font-size:12px;padding:5px 10px;border-radius:99px;border:1px solid #444;background:none;color:#f2ead8;cursor:pointer}" +
     "#pcChat form{display:flex;gap:6px;padding:10px;border-top:1px solid #2b2b2b}#pcChat input{flex:1;background:#141414;border:1px solid #333;border-radius:8px;padding:9px;color:#f2ead8;min-width:0}" +
-    "#pcChat form button{background:#c9a43a;color:#111;border:0;border-radius:8px;padding:0 14px;font-weight:600;cursor:pointer}#pcChat .cw{display:block;text-align:center;padding:8px;border-top:1px solid #2b2b2b;color:#e0bf55;text-decoration:none;font-size:13px}";
+    "#pcChat form button{background:#c9a43a;color:#111;border:0;border-radius:8px;padding:0 14px;font-weight:600;cursor:pointer}#pcChat .cw{display:block;text-align:center;padding:8px;border-top:1px solid #2b2b2b;color:#e0bf55;text-decoration:none;font-size:13px}" +
+    "#pcChat form button#pcMic,#pcChat form button#pcVL{background:none;border:1px solid #c9a43a;color:#e0bf55;padding:0 10px;font-size:15px}#pcChat form button#pcVL{font-size:12px}#pcChat form button.on{background:#c9a43a;color:#111}" +
+    "#pcChat .cc{flex:none}#pcChat .note{font-size:10.5px;line-height:1.35;padding:4px 12px}html.a11y-read #pcChat,html.a11y-read #pcChat *{letter-spacing:.02em;word-spacing:.05em}" +
+    "@media(max-width:600px){#pcChat{left:8px;right:8px;width:auto;bottom:calc(8px + env(safe-area-inset-bottom,0px));height:calc(100vh - 80px);height:calc(100dvh - 80px);max-height:680px;font-size:15px}" +
+    "#pcChat .cc{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:6px}#pcChat .cc button{white-space:nowrap;flex:none}#pcChat .b{max-width:92%}#pcChat input{font-size:16px}#pcChat .aix{padding:4px 10px}}";
   document.head.appendChild(css);
 
   var box = document.createElement("div"); box.id = "pcChat"; box.hidden = true; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "Chat");
   box.innerHTML = '<div class="ch"><span id="pcT">' + L.en.title + '</span><button type="button" id="pcX" aria-label="Close">×</button></div><div class="cm" id="pcM" aria-live="polite"></div><div class="cc" id="pcC"></div>' +
-    '<form id="pcF"><input id="pcI" autocomplete="off" maxlength="500" placeholder="' + L.en.ph + '" aria-label="Your message"><button type="submit">' + L.en.send + '</button></form><a class="cw" id="pcW" target="_blank" rel="noopener">' + L.en.wa + '</a>';
+    '<form id="pcF"><input id="pcI" autocomplete="off" maxlength="500" placeholder="' + L.en.ph + '" aria-label="Your message"><button type="button" id="pcVL" aria-label="Voice language" hidden></button><button type="button" id="pcMic" aria-label="Speak your question" hidden>\uD83C\uDFA4</button><button type="submit">' + L.en.send + '</button></form><a class="cw" id="pcW" target="_blank" rel="noopener">' + L.en.wa + '</a>';
   document.body.appendChild(box);
   var M = box.querySelector("#pcM"), I = box.querySelector("#pcI"), C = box.querySelector("#pcC");
   box.querySelector("#pcW").href = waLink();
@@ -326,7 +330,7 @@
   function lab(r) { if (r.labels) return { S: r.labels, q: null, code: r.code, rtl: r.rtl }; var k = L[r.lang] ? r.lang : "en"; return { S: L[k], q: CHIPQ[k], rtl: k === "ur" }; }
   function card(p, S) {
     var off = p.stock === 0, d = document.createElement("div"); d.className = "pc";
-    d.innerHTML = '<img src="' + E(p.image) + '" alt=""><div class="i"><strong>' + E(p.name) + '</strong><span>' + E(pk(p.price)) + '</span><div class="a"><a href="product.html?id=' + E(p.id) + '">' + E(S.view) + '</a><button type="button" data-add="' + E(p.id) + '"' + (off ? " disabled" : "") + '>' + E(off ? S.out : S.add) + '</button></div></div>';
+    d.innerHTML = '<img src="' + E(p.image) + '" alt=""><div class="i"><strong>' + E(p.name) + '</strong><span>' + E(pk(p.price)) + '</span><div class="a"><a href="/product/' + E(p.id) + '">' + E(S.view) + '</a><button type="button" data-add="' + E(p.id) + '"' + (off ? " disabled" : "") + '>' + E(off ? S.out : S.add) + '</button></div></div>';
     M.appendChild(d);
   }
   function chips(S, q, code) {
@@ -357,14 +361,31 @@
     if (show) { if (!M.children.length) { say(L.en.hello, "bot"); chips(L.en, CHIPQ.en); } I.focus(); }
   }
   box.querySelector("#pcX").onclick = function () { open(false); };
+  // voice typing: speak the question in Urdu, Hindi/Roman Urdu or English (Chrome and similar browsers)
+  (function () {
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition, mic = box.querySelector("#pcMic"), vl = box.querySelector("#pcVL");
+    if (!SR) return;
+    var LANGS = [["ur-PK", "\u0627\u0631\u062F\u0648"], ["hi-IN", "\u0939\u093F\u0902/RU"], ["en-IN", "EN"]], cur = 0, rec = null;
+    try { var sv = localStorage.getItem("pc_vl"); LANGS.forEach(function (l, i) { if (l[0] === sv) cur = i; }); } catch (e) {}
+    mic.hidden = vl.hidden = false; vl.textContent = LANGS[cur][1];
+    vl.onclick = function () { cur = (cur + 1) % LANGS.length; vl.textContent = LANGS[cur][1]; try { localStorage.setItem("pc_vl", LANGS[cur][0]); } catch (e) {} };
+    mic.onclick = function () {
+      if (rec) { rec.stop(); return; }
+      rec = new SR(); rec.lang = LANGS[cur][0]; rec.interimResults = false; rec.maxAlternatives = 1; mic.classList.add("on"); I.placeholder = "\uD83C\uDFA4 \u2026";
+      rec.onresult = function (ev) { var t = ev.results[0][0].transcript; I.value = t; ask(t); };
+      rec.onerror = function (ev) { I.placeholder = ev.error === "not-allowed" ? "Microphone is blocked in your browser settings" : "I could not hear you, please try again"; };
+      rec.onend = function () { rec = null; mic.classList.remove("on"); };
+      try { rec.start(); } catch (e) { rec = null; mic.classList.remove("on"); }
+    };
+  })();
   box.querySelector("#pcF").onsubmit = function (e) { e.preventDefault(); ask(I.value); };
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !box.hidden) open(false); });
 
   // hooks for the AI layer (ai-chat-ui.js)
-  window.PCChat = { box: box, M: M, I: I, C: C, products: products, say: say, card: function (p) { card(p, L.en); }, fallback: function (t) { return replyAny(t, products()); }, open: open,
+  window.PCChat = { box: box, M: M, I: I, C: C, products: products, say: say, card: function (p) { card(p, L.en); }, fallback: function (t) { return replyAny(t, products()); }, open: open, ask: ask,
     busy: function (v) { if (v !== undefined) busy = v; return busy; }, hello: function () { return L.en.hello; } };
-  document.head.appendChild(Object.assign(document.createElement("script"), { src: "ai-chat-ui.js" }));
+  document.head.appendChild(Object.assign(document.createElement("script"), { src: "/ai-chat-ui.js" }));
 
   var btn = document.getElementById("aiBtn");
-  if (btn) { btn.textContent = "Ask us"; btn.onclick = function (e) { if (e && e.preventDefault) e.preventDefault(); var old = document.getElementById("aiPanel"); if (old) old.hidden = true; open(box.hidden); }; }
+  if (btn) { btn.textContent = "Ask us"; btn.setAttribute("aria-label", "Ask us (chat)"); btn.onclick = function (e) { if (e && e.preventDefault) e.preventDefault(); var old = document.getElementById("aiPanel"); if (old) old.hidden = true; open(box.hidden); }; }
 })();

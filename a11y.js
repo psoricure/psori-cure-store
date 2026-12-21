@@ -38,7 +38,8 @@ html.a11y-contrast #a11yPanel,html.a11y-contrast #a11yBtn{background:#000;color:
     <div class="r"><button type="button" data-k="size-">A−</button><button type="button" data-k="size+">A+</button><button type="button" data-k="reset">Reset</button></div>
     <div class="r"><button type="button" data-t="contrast" aria-pressed="false">High contrast</button><button type="button" data-t="read" aria-pressed="false">Easy reading</button><button type="button" data-t="calm" aria-pressed="false">Less motion</button><button type="button" data-t="links" aria-pressed="false">Show links</button></div>
     <div class="r">${TTS ? '<button type="button" data-k="aloud">🔊 Read this page</button><button type="button" data-k="stop">Stop</button>' : ""}${SR ? '<button type="button" data-k="voice">🎤 Voice commands</button>' : ""}</div>
-    <p class="n" id="a11yNote" role="status">${SR ? 'Say: "open cart", "discover", "shop", "home", "track order", "bigger text", "read page".' : "Voice commands need Chrome or a similar browser."} Your choices stay on this device.</p>`;
+    ${SR ? '<div class="r"><label>🎙 Voice language <select id="a11yVL" aria-label="Voice language"><option value="ur-PK">اردو (Urdu)</option><option value="hi-IN">हिन्दी / Roman Urdu</option><option value="en-IN">English</option></select></label></div>' : ""}
+    <p class="n" id="a11yNote" role="status">${SR ? 'Say a command ("cart", "discover", "shop", "home", "track order", "bigger text", "read page"), or just ask a question and the assistant will answer aloud.' : "Voice needs Chrome (open this page in Chrome if you are inside WhatsApp or another app)."} Your choices stay on this device.</p>`;
   document.body.append(btn, panel);
   const note = (m) => { panel.querySelector("#a11yNote").textContent = m; };
   const sync = () => panel.querySelectorAll("[data-t]").forEach((b) => b.setAttribute("aria-pressed", String(!!s[b.dataset.t])));
@@ -53,20 +54,32 @@ html.a11y-contrast #a11yPanel,html.a11y-contrast #a11yBtn{background:#000;color:
     const text = (sel || (m ? m.innerText : document.body.innerText)).replace(/\s+/g, " ").slice(0, 4000);
     const u = new SpeechSynthesisUtterance(text); u.lang = (document.documentElement.lang || "en") === "ur" ? "ur-PK" : "en-US"; speechSynthesis.speak(u);
   }
+  const vsel = panel.querySelector("#a11yVL");
+  try { const sv = localStorage.getItem("pc_vl"); if (vsel && sv) vsel.value = sv; } catch (x) {}
+  if (vsel) vsel.onchange = () => { try { localStorage.setItem("pc_vl", vsel.value); } catch (x) {} };
+  const vlang = () => (vsel && vsel.value) || ((document.documentElement.lang || "en") === "ur" ? "ur-PK" : "en-IN");
+  function speak(t) { if (!TTS) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(String(t).slice(0, 1500)); u.lang = /[\u0600-\u06FF]/.test(t) ? "ur-PK" : /[\u0900-\u097F]/.test(t) ? "hi-IN" : "en-IN"; speechSynthesis.speak(u); }
+  function askAssistant(text) { // not a command: it is a question, so hand it to the shop assistant and read the answer aloud
+    const C = window.PCChat; if (!C || !C.ask) return 'Sorry, I did not understand "' + text + '".';
+    toggle(false); C.open(true);
+    const mo = new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.classList && n.classList.contains("b") && !n.classList.contains("me") && n.textContent.trim().length > 1 && n.textContent.trim() !== "…") { speak(n.textContent); mo.disconnect(); return; } });
+    mo.observe(C.M, { childList: true }); setTimeout(() => mo.disconnect(), 30000);
+    C.ask(text); return "Asking the assistant…";
+  }
   function command(text) {
     const q = String(text).toLowerCase();
     const go = (u) => { location.href = u; };
-    if (/cart|ٹوکری|کارٹ/.test(q)) { const c = document.getElementById("cartOpen"); if (c) c.click(); return "Opening cart"; }
-    if (/discover|ڈسکور/.test(q)) { go("discover.html"); return "Opening Discover"; }
-    if (/track/.test(q)) { go("index.html#track"); return "Opening Track order"; }
-    if (/shop|products|dukan|خریدار/.test(q)) { go("index.html#shop"); return "Opening shop"; }
-    if (/home|ہوم/.test(q)) { go("index.html"); return "Going home"; }
-    if (/bigger|larger|zoom in|bara/.test(q)) { s.size = Math.min(4, s.size + 1); save(); apply(); return "Text made bigger"; }
-    if (/smaller|zoom out|chota/.test(q)) { s.size = Math.max(-1, s.size - 1); save(); apply(); return "Text made smaller"; }
+    if (/cart|tokri|ٹوکری|کارٹ|कार्ट|टोकरी/.test(q)) { const c = document.getElementById("cartOpen"); if (c) c.click(); return "Opening cart"; }
+    if (/discover|ڈسکور|डिस्कवर/.test(q)) { go("/discover"); return "Opening Discover"; }
+    if (/track|ٹریک|ट्रैक/.test(q)) { go("/#track"); return "Opening Track order"; }
+    if (/^\s*(shop|products?|dukan|dukaan|دکان|شاپ|शॉप|प्रोडक्ट|दुकान)\s*$|open (the )?shop|shop kholo/.test(q)) { go("/#shop"); return "Opening shop"; }
+    if (/^\s*(home|ghar|ہوم|گھر|होम|घर)\s*$|go home/.test(q)) { go("/"); return "Going home"; }
+    if (/bigger|larger|zoom in|bara|bada|بڑا|बड़ा|बड़े/.test(q)) { s.size = Math.min(4, s.size + 1); save(); apply(); return "Text made bigger"; }
+    if (/smaller|zoom out|chota|choti|چھوٹا|छोटा/.test(q)) { s.size = Math.max(-1, s.size - 1); save(); apply(); return "Text made smaller"; }
     if (/contrast/.test(q)) { s.contrast = !s.contrast; save(); apply(); sync(); return "Contrast changed"; }
-    if (/read|aloud|sunao/.test(q)) { aloud(); return "Reading the page"; }
-    if (/stop|ruko/.test(q)) { if (TTS) speechSynthesis.cancel(); return "Stopped"; }
-    return 'Sorry, I did not understand "' + text + '".';
+    if (/read (this )?page|read aloud|aloud|sunao|سناؤ|पढ़ो|सुनाओ/.test(q)) { aloud(); return "Reading the page"; }
+    if (/^\s*(stop|ruko|رکو|रुको)\s*$/.test(q)) { if (TTS) speechSynthesis.cancel(); return "Stopped"; }
+    return askAssistant(text);
   }
   let rec = null;
   panel.addEventListener("click", (e) => {
@@ -78,7 +91,7 @@ html.a11y-contrast #a11yPanel,html.a11y-contrast #a11yBtn{background:#000;color:
     else if (k === "aloud") { aloud(); return; } else if (k === "stop") { if (TTS) speechSynthesis.cancel(); return; }
     else if (k === "voice" && SR) {
       if (rec) { rec.stop(); return; }
-      rec = new SR(); rec.lang = (document.documentElement.lang || "en") === "ur" ? "ur-PK" : "en-US"; rec.interimResults = false; note("Listening…");
+      rec = new SR(); rec.lang = vlang(); rec.interimResults = false; rec.maxAlternatives = 1; note("Listening…");
       rec.onresult = (ev) => note(command(ev.results[0][0].transcript));
       rec.onerror = (ev) => note(ev.error === "not-allowed" ? "Microphone permission was blocked." : "I could not hear you. Please try again.");
       rec.onend = () => { rec = null; }; try { rec.start(); } catch (x) { rec = null; } return;
