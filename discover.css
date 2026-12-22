@@ -45,3 +45,4 @@
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 .vsel{background:var(--black);border:1px solid var(--gold);color:var(--gold);padding:.5rem .6rem;border-radius:2px;font:inherit}
+html.dark .dcard img{background:#000}

@@ -47,13 +47,13 @@ html.a11y-contrast #a11yPanel,html.a11y-contrast #a11yBtn{background:#000;color:
 
   const btn = document.createElement("button"); btn.id = "a11yBtn"; btn.type = "button"; btn.setAttribute("aria-expanded", "false"); btn.setAttribute("aria-controls", "a11yPanel"); btn.textContent = "♿ Accessibility";
   const panel = document.createElement("div"); panel.id = "a11yPanel"; panel.hidden = true; panel.setAttribute("role", "dialog"); panel.setAttribute("aria-label", "Accessibility options");
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition, TTS = "speechSynthesis" in window;
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition, TTS = "speechSynthesis" in window, VOK = !!(SR || (navigator.mediaDevices && navigator.mediaDevices.getUserMedia));
   panel.innerHTML = `<h2>Accessibility</h2>
     <div class="r"><button type="button" data-k="size-">A−</button><button type="button" data-k="size+">A+</button><button type="button" data-k="reset">Reset</button></div>
     <div class="r"><button type="button" data-t="contrast" aria-pressed="false">High contrast</button><button type="button" data-t="read" aria-pressed="false">Easy reading</button><button type="button" data-t="calm" aria-pressed="false">Less motion</button><button type="button" data-t="links" aria-pressed="false">Show links</button></div>
-    <div class="r">${TTS ? '<button type="button" data-k="aloud">🔊 Read this page</button><button type="button" data-k="stop">Stop</button>' : ""}${SR ? '<button type="button" data-k="voice">🎤 Voice commands</button>' : ""}</div>
-    ${SR ? '<div class="r"><label>🎙 Voice language <select id="a11yVL" aria-label="Voice language"><option value="ur-PK">اردو (Urdu)</option><option value="hi-IN">हिन्दी / Roman Urdu</option><option value="en-IN">English</option></select></label></div>' : ""}
-    <p class="n" id="a11yNote" role="status">${SR ? 'Say a command ("cart", "discover", "shop", "home", "track order", "bigger text", "read page"), or just ask a question and the assistant will answer aloud.' : "Voice needs Chrome (open this page in Chrome if you are inside WhatsApp or another app)."} Your choices stay on this device.</p>`;
+    <div class="r">${TTS ? '<button type="button" data-k="aloud">🔊 Read this page</button><button type="button" data-k="stop">Stop</button>' : ""}${VOK ? '<button type="button" data-k="voice">🎤 Voice commands</button>' : ""}</div>
+    ${VOK ? '<div class="r"><label>🎙 Voice language <select id="a11yVL" aria-label="Voice language"><option value="auto">Auto (any language)</option><option value="ur-PK">اردو (Urdu)</option><option value="hi-IN">हिन्दी / Roman Urdu</option><option value="en-IN">English</option></select></label></div>' : ""}
+    <p class="n" id="a11yNote" role="status">${VOK ? 'Say a command ("cart", "discover", "shop", "home", "track order", "bigger text", "read page"), or just ask a question and the assistant will answer aloud.' : "Voice needs Chrome (open this page in Chrome if you are inside WhatsApp or another app)."} Your choices stay on this device.</p>`;
   document.body.append(btn, panel);
   const note = (m) => { panel.querySelector("#a11yNote").textContent = m; };
   const sync = () => panel.querySelectorAll("[data-t]").forEach((b) => b.setAttribute("aria-pressed", String(!!s[b.dataset.t])));
@@ -71,15 +71,28 @@ html.a11y-contrast #a11yPanel,html.a11y-contrast #a11yBtn{background:#000;color:
   const vsel = panel.querySelector("#a11yVL");
   try { const sv = localStorage.getItem("pc_vl"); if (vsel && sv) vsel.value = sv; } catch (x) {}
   if (vsel) vsel.onchange = () => { try { localStorage.setItem("pc_vl", vsel.value); } catch (x) {} };
-  const vlang = () => (vsel && vsel.value) || ((document.documentElement.lang || "en") === "ur" ? "ur-PK" : "en-IN");
+  const vlang = () => (vsel && vsel.value) || "auto";
+  const BLOCKED = "The microphone is blocked. Tap the lock icon next to the web address, open Permissions and allow Microphone. If this page is open inside WhatsApp or another app, open it in Chrome instead.";
   function speak(t) { if (!TTS) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(String(t).slice(0, 1500)); u.lang = /[\u0600-\u06FF]/.test(t) ? "ur-PK" : /[\u0900-\u097F]/.test(t) ? "hi-IN" : "en-IN"; speechSynthesis.speak(u); }
-  function askAssistant(text) { // not a command: it is a question, so hand it to the shop assistant, which answers in writing and aloud
+  function askAssistant(text, lang) { // not a command: it is a question, so hand it to the shop assistant, which answers in writing and aloud
     const C = window.PCChat; if (!C || !C.askVoice) return 'Sorry, I did not understand "' + text + '".';
-    toggle(false); C.open(true); C.askVoice(text, vlang()); return "Asking the assistant…";
+    toggle(false); C.open(true); C.askVoice(text, lang || vlang()); return "Asking the assistant…";
   }
-  function command(text) {
+  // Voice shopping: "naval oil cart mein daalo", "add psoriolio to cart", "ناول آئل کارٹ میں ڈالو"
+  const ALIAS = { "naval-oil": /naval|nabhi|nabi|\u0646\u0627\u0648\u0644|\u0646\u0627\u0628\u06be\u06cc|\u0928\u0947\u0935\u0932|\u0928\u093e\u092d\u093f/, "psoriolio": /psorio|soriol|sori ?olio|\u0633\u0648\u0631\u06cc\u0648\u0644|\u0938\u094b\u0930\u093f\u092f\u094b\u0932/, "fullers-earth": /fuller|multani|mitti|mud|mask|\u0641\u0644\u0631|\u0645\u0644\u062a\u0627\u0646\u06cc|\u0645\u0679\u06cc|\u092b\u0941\u0932\u0930|\u092e\u0941\u0932\u094d\u0924\u093e\u0928\u0940/, "soaking-solution": /soak|bath|nahane|ghusal|\u063a\u0633\u0644|\u0646\u06c1\u0627\u0646\u06d2|\u0938\u094b\u0915|\u0928\u0939\u093e\u0928\u0947/ };
+  const ADDW = /add|put|daal|dal |dalo|daalo|shamil|kar do|cart mein|\u0688\u0627\u0644|\u0634\u0627\u0645\u0644|\u0921\u093e\u0932|\u091c\u094b\u0921\u093c|\u0915\u093e\u0930\u094d\u091f \u092e\u0947\u0902/;
+  function shopByVoice(text) {
+    const q = String(text).toLowerCase(); if (!ADDW.test(q)) return null;
+    let list = []; try { list = typeof PRODUCTS !== "undefined" ? PRODUCTS : []; } catch (e) {}
+    const id = Object.keys(ALIAS).find((k) => ALIAS[k].test(q)); if (!id) return null;
+    const p = list.find((x) => x.id === id);
+    if (!p || typeof addToCart !== "function") { location.href = "/#shop"; return "Opening shop: add it from there"; }
+    const n = addToCart(p, 1); return n ? p.name + " added to your cart" : "Could not add " + p.name;
+  }
+  function command(text, lang) {
     const q = String(text).toLowerCase();
     const go = (u) => { location.href = u; };
+    const sv = shopByVoice(text); if (sv) return sv;
     if (/cart|tokri|ٹوکری|کارٹ|कार्ट|टोकरी/.test(q)) { const c = document.getElementById("cartOpen"); if (c) c.click(); return "Opening cart"; }
     if (/discover|ڈسکور|डिस्कवर/.test(q)) { go("/discover"); return "Opening Discover"; }
     if (/track|ٹریک|ट्रैक/.test(q)) { go("/#track"); return "Opening Track order"; }
@@ -90,7 +103,7 @@ html.a11y-contrast #a11yPanel,html.a11y-contrast #a11yBtn{background:#000;color:
     if (/contrast/.test(q)) { s.contrast = !s.contrast; save(); apply(); sync(); return "Contrast changed"; }
     if (/read (this )?page|read aloud|aloud|sunao|سناؤ|पढ़ो|सुनाओ/.test(q)) { aloud(); return "Reading the page"; }
     if (/^\s*(stop|ruko|رکو|रुको)\s*$/.test(q)) { if (TTS) speechSynthesis.cancel(); return "Stopped"; }
-    return askAssistant(text);
+    return askAssistant(text, lang);
   }
   let rec = null;
   panel.addEventListener("click", (e) => {
@@ -100,8 +113,13 @@ html.a11y-contrast #a11yPanel,html.a11y-contrast #a11yBtn{background:#000;color:
     if (k === "size+") s.size = Math.min(4, s.size + 1); else if (k === "size-") s.size = Math.max(-1, s.size - 1);
     else if (k === "reset") { s = Object.assign({}, def); if (TTS) speechSynthesis.cancel(); }
     else if (k === "aloud") { aloud(); return; } else if (k === "stop") { if (TTS) speechSynthesis.cancel(); return; }
-    else if (k === "voice" && SR) {
+    else if (k === "voice" && VOK) {
       if (rec) { rec.stop(); return; }
+      if ((vlang() === "auto" || !SR) && window.PCChat && window.PCChat.listen) {
+        note("Listening…");
+        rec = window.PCChat.listen((text, lang) => { rec = null; if (text === null) { note(lang === "blocked" ? BLOCKED : "Voice is not available right now."); return; } if (!text) { note("I could not hear you. Please try again."); return; } note(command(text, lang)); }, (st) => { if (st === "thinking") note("Understanding…"); });
+        return;
+      }
       rec = new SR(); rec.lang = vlang(); rec.interimResults = false; rec.maxAlternatives = 1; note("Listening…");
       rec.onresult = (ev) => note(command(ev.results[0][0].transcript));
       rec.onerror = (ev) => note(ev.error === "not-allowed" || ev.error === "service-not-allowed" ? "The microphone is blocked. Tap the lock icon next to the web address, open Permissions and allow Microphone. If this page is open inside WhatsApp or another app, open it in Chrome instead. You can also tap the microphone key on your phone keyboard and speak." : "I could not hear you. Please try again.");

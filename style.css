@@ -293,3 +293,14 @@ details.wad summary{cursor:pointer;color:var(--gold)}
 #pcConsent .r{display:flex;gap:.6rem;flex-wrap:wrap}
 /* Phase 12: reserve the product page height so the footer does not jump when the product appears */
 body.pp #product{min-height:100vh}
+/* dark mode (switched by theme.js) */
+.theme-btn{background:none;border:1px solid var(--line);color:var(--gold);width:2.4rem;height:2.4rem;border-radius:50%;font-size:1.1rem;cursor:pointer;line-height:1}
+html.dark{--gold:#D4B349;--black:#050807;--card:#0d1311;--line:rgba(212,179,73,.25);--text:#e8e3d2;--muted:#a29f8e}
+html.dark h1,html.dark h2,html.dark h3{color:var(--gold)}
+html.dark .logo-slot img{filter:none;mix-blend-mode:lighten}
+html.dark .top{background:rgba(5,8,7,.92)}
+html.dark .hero{background:radial-gradient(ellipse at 50% 30%,rgba(212,179,73,.16),transparent 60%)}
+html.dark .skel{background:linear-gradient(100deg,var(--card) 30%,#17201d 50%,var(--card) 70%);background-size:300% 100%}
+html.dark .err,html.dark .result.err{color:#e58b7a}
+html.dark #pcConsent{background:#0b0f0d}
+html.dark .wish{background:rgba(5,8,7,.75)}
