@@ -78,9 +78,9 @@
       $("#bLoy").onclick = (e) => busy(e.target, async () => { await api("admin-marketing", { action: "loyalty.save", config: { enabled: $("#le").checked, earn_per_100: $("#l1").value, redeem_points: $("#l2").value, redeem_value: $("#l3").value, referral_points: $("#l4").value } }); toast("Saved."); }); }
   }
   // ---------- Manage ----------
-  const SUBS = [["products", "Products"], ["reviews", "Reviews"], ["coupons", "Coupons"], ["shipping", "Shipping"], ["customers", "Customers"], ["payments", "Payments"], ["whatsapp", "WhatsApp"], ["site", "Website and AI"], ["staff", "Staff"]];
+  const SUBS = [["products", "Products"], ["reviews", "Reviews"], ["coupons", "Coupons"], ["shipping", "Shipping"], ["customers", "Customers"], ["payments", "Payments"], ["whatsapp", "WhatsApp"], ["site", "Website and AI"], ["activity", "Activity log"], ["staff", "Staff"], ["backup", "Backup"]];
   async function mng() {
-    const nav = `<div class="bar subnav">${SUBS.filter((s) => s[0] !== "staff" || A.role() === "owner").map((s) => `<button class="btn small ${s[0] === sub ? "" : "ghost"}" data-s="${s[0]}">${s[1]}</button>`).join("")}</div><div id="mBody"><p class="muted">Loading...</p></div>`;
+    const nav = `<div class="bar subnav">${SUBS.filter((s) => !["staff", "backup"].includes(s[0]) || A.role() === "owner").map((s) => `<button class="btn small ${s[0] === sub ? "" : "ghost"}" data-s="${s[0]}">${s[1]}</button>`).join("")}</div><div id="mBody"><p class="muted">Loading...</p></div>`;
     box.innerHTML = nav; box.onclick = (e) => { const b = e.target.closest("[data-s]"); if (b) { sub = b.dataset.s; mng().catch((x) => toast(x.message)); } };
     const body = $("#mBody"), reload = () => mng().catch((x) => toast(x.message)), act = (b, path, data, ok) => busy(b, async () => { await api(path, data); toast(ok || "Saved."); reload(); });
     if (sub === "products") {
@@ -93,7 +93,7 @@
       body.onchange = (e) => { const f = e.target; if (f.dataset.a !== "img" || !f.files[0]) return; const id = f.closest("[data-p]").dataset.p, file = f.files[0]; if (file.size > 5e6) return toast("The photo is over 5 MB."); busy(null, async () => { const u = await api("admin", { action: "image.upload_url", product_id: id, content_type: file.type }); const r = await fetch(u.upload_url, { method: "PUT", headers: { "Content-Type": file.type }, body: file }); if (!r.ok) throw new Error("The photo could not be uploaded."); await api("admin", { action: "image.add", product_id: id, url: u.public_url, kind: "image", alt: "" }); toast("Photo added."); reload(); }); };
     } else if (sub === "reviews") {
       const r = await api("admin?view=reviews"), L = r.reviews || r;
-      body.innerHTML = card("Reviews", L.length ? table(["Product", "Rating", "Review", "Status", ""], L.map((x) => [esc(x.product_id), "★".repeat(x.rating || 0), esc((x.title ? x.title + ": " : "") + (x.body || "")), esc(x.status), ["approved", "rejected", "pending"].filter((s) => s !== x.status).map((s) => `<button class="btn small ghost" data-r="${s}:${x.id}">${s}</button>`).join(" ")])) : `<p class="muted">No reviews yet.</p>`);
+      body.innerHTML = card("Reviews", L.length ? table(["Product", "Rating", "Review", "Status", ""], L.map((x) => [esc(x.product_id), "★".repeat(x.rating || 0), esc((x.title ? x.title + ": " : "") + (x.body || "")) + (Array.isArray(x.photos) ? x.photos.filter((u) => /^data:image\/jpeg;base64,/.test(u)).map((u) => `<br><img src="${u}" alt="Customer photo" style="max-height:90px;margin:.3rem .3rem 0 0;border-radius:4px">`).join("") : ""), esc(x.status), ["approved", "rejected", "pending"].filter((s) => s !== x.status).map((s) => `<button class="btn small ghost" data-r="${s}:${x.id}">${s}</button>`).join(" ")])) : `<p class="muted">No reviews yet.</p>`);
       body.onclick = (e) => { const b = e.target.closest("[data-r]"); if (b) { const [s, id] = b.dataset.r.split(":"); act(b, "admin", { action: "review.moderate", id, status: s }); } };
     } else if (sub === "coupons") {
       const r = await api("admin?view=coupons"), L = r.coupons || r;
@@ -126,6 +126,17 @@
       $("#sA").onclick = (e) => act(e.target, "admin-manage", { action: "staff.add", email: $("#se").value, role: $("#sr").value }, "Staff added.");
       body.onchange = (e) => { if (e.target.dataset.u) act(null, "admin-manage", { action: "staff.role", user_id: e.target.dataset.u, role: e.target.value }); };
       body.onclick = (e) => { const b = e.target.closest("[data-rm]"); if (b && confirm("Remove this person's access?")) act(b, "admin-manage", { action: "staff.remove", user_id: b.dataset.rm }, "Removed."); };
+    } else if (sub === "activity") {
+      const a = await api("admin-analytics?view=activity");
+      body.innerHTML = card("Activity log (latest 150)", `<p class="muted">Every change made in this admin page is recorded here: who did it, what, and when.</p>` + table(["When", "Who", "Action", "What"], a.activity.map((x) => [esc(A.when(x.created_at)), esc(x.actor_role || "system"), esc(x.action), esc((x.entity || "") + " " + (x.entity_id || ""))])));
+    } else if (sub === "backup") {
+      body.innerHTML = card("Backup (safety copy)", `<p>Download a copy of your shop data (customers, products, orders, settings and more) to your own computer. Settings that look like secrets are left out.</p><p class="note">The file contains customer details. Keep it private: do not email or share it. Please download one every week.</p><button class="btn" id="bk">Download backup now</button><p class="muted" id="bkMsg"></p>`);
+      $("#bk").onclick = (e) => busy(e.target, async () => {
+        const t = (await api("admin-backup?view=tables")).tables, out = {}, msg = $("#bkMsg"); let n = 0;
+        for (const name of t) { msg.textContent = "Copying " + name + " (" + (++n) + "/" + t.length + ")..."; const r = await api("admin-backup?table=" + name); out[name] = r.missing ? "table not created yet" : r.rows; }
+        const blob = new Blob([JSON.stringify({ shop: "PSORI CURE", created: new Date().toISOString(), tables: out }, null, 1)], { type: "application/json" }), a = document.createElement("a");
+        a.href = URL.createObjectURL(blob); a.download = "psori-cure-backup-" + new Date().toISOString().slice(0, 10) + ".json"; a.click(); msg.textContent = "Done. The backup file was downloaded."; toast("Backup downloaded.");
+      });
     }
   }
   // ---------- tabs ----------

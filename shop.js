@@ -37,6 +37,7 @@
     window.PC_AUTH = session ? { ...(window.PC_AUTH || {}), token: session.access_token, email: session.email } : null;
     updateHeader();
   }
+  window.PCEnsure = () => ensureToken();
   async function ensureToken() {
     if (!session) return null;
     if (Date.now() > session.expires_at - 60000) {
@@ -88,7 +89,7 @@
   window.addEventListener("order:placed", () => { if (window.PC_AUTH) loadAccount(); });
 
   const statusLabel = PC_LABEL;
-  const DASH_TABS = [["orders", "Orders"], ["wishlist", "Wishlist"], ["addresses", "Addresses"], ["profile", "Profile"], ["rewards", "Rewards"], ["settings", "Settings"], ["support", "Support"]];
+  const DASH_TABS = [["orders", "Orders"], ["wishlist", "Wishlist"], ["addresses", "Addresses"], ["profile", "Profile"], ["rewards", "Rewards"], ["diary", "Skin Diary"], ["spin", "Spin & Win"], ["settings", "Settings"], ["support", "Support"]];
   let dash = "orders";
   const fmtDate = d => { const x = new Date(d); return isNaN(x) ? "" : x.toLocaleDateString("en-PK", { day: "numeric", month: "short", year: "numeric" }); };
   const uniqItems = o => { const seen = {}; return (o.items || []).filter(i => !seen[i.product_id] && (seen[i.product_id] = 1)); };
@@ -118,7 +119,7 @@
   }
   function wishListHTML() {
     const items = wish().map(byId).filter(Boolean);
-    return items.length ? `<div id="wishList" class="olist">${items.map(p => `<div class="orow"><a class="thumb" href="product.html?id=${esc(p.id)}"><img src="${esc(p.image)}" alt=""></a>
+    return items.length ? `<div id="wishList" class="olist">${items.map(p => `<div class="orow"><a class="thumb" tabindex="-1" aria-hidden="true" href="/product/${esc(p.id)}"><img src="${esc(p.image)}" alt=""></a>
       <div><strong>${esc(p.name)}</strong><span class="price">${money(p.price)}</span> ${availHTML(p)}</div>
       <div class="end"><button class="btn" data-add="${esc(p.id)}" ${p.stock === 0 ? "disabled" : ""}>Add to cart</button><button class="link" data-wish="${esc(p.id)}">Remove</button></div></div>`).join("")}</div>`
       : '<div id="wishList"><p class="fine">Your wishlist is empty. Tap ♡ on any product to save it here.</p></div>';
@@ -163,7 +164,7 @@
       <p class="err" role="alert"></p><button class="btn" type="submit">Save settings</button></form>
       <h4>Shopping memory</h4>
       <p class="fine">Choose whether we remember your product choices to improve recommendations. You can view, switch off or delete it any time.</p>
-      <a class="btn ghost" href="discover.html#memory">Manage shopping memory</a>
+      <a class="btn ghost" href="/discover#memory">Manage shopping memory</a>
       <h4>My data</h4>
       <p class="fine">Download a copy of the information we keep about your account.</p>
       <button class="btn ghost" data-export>Download my data</button>
@@ -213,7 +214,7 @@
     if (DASH_TABS.some(t => t[0] === tab)) dash = tab;
     const p = A.profile || {};
     const body = { orders: () => ordersHTML(A.orders || []), wishlist: wishListHTML, addresses: () => addressesHTML(A.addresses || []),
-      profile: () => profileHTML(A, p), rewards: () => '<div id="rewBox"><p class="fine">Loading your rewards...</p></div>', settings: () => settingsHTML(A), support: () => supportHTML(A) }[dash]();
+      profile: () => profileHTML(A, p), rewards: () => '<div id="rewBox"><p class="fine">Loading your rewards...</p></div>', diary: () => '<div id="xBox"></div>', spin: () => '<div id="xBox"></div>', settings: () => settingsHTML(A), support: () => supportHTML(A) }[dash]();
     openModal(`<h3 id="mTitle">Hello, ${esc((p.name || "").split(" ")[0] || "there")}</h3>
       ${note ? `<p class="note" role="status">${esc(note)}</p>` : ""}
       <p class="fine">${esc(p.email || A.email || "")} · ${esc(p.phone || "")} ${A.verified ? '<span class="tag in">Email verified</span>' : '<span class="tag out">Email not verified</span> <button class="link" data-resend>Send verification email</button>'}</p>
@@ -221,6 +222,7 @@
       <div class="dbody">${body}</div>`);
     modalKind = "dash";
     if (dash === "rewards") loadRewards();
+    if ((dash === "diary" || dash === "spin") && window.PCExtras) window.PCExtras.mount(dash, $("#xBox"));
   }
 
   // Rewards: points, coupons and referral code (the server decides whether the program is open)
@@ -263,6 +265,7 @@
       <label>Rating<select name="rating">${[5, 4, 3, 2, 1].map(n => `<option value="${n}">${"★".repeat(n)}${"☆".repeat(5 - n)} (${n} of 5)</option>`).join("")}</select></label>
       <label>Title (optional)<input name="title" maxlength="120"></label>
       <label>Your review<textarea name="body" rows="4" maxlength="2000" required></textarea></label>
+      <label>Photos (optional, up to 2)<input type="file" name="photos" accept="image/*" multiple></label>
       <p class="err" role="alert"></p><button class="btn" type="submit">Submit review</button></form>
       <button class="link" data-dtab="orders">&larr; Back to my account</button>`);
   }
@@ -287,9 +290,10 @@ table{width:100%;border-collapse:collapse;margin-top:20px}th,td{padding:9px 6px;
 ${line("Subtotal", moneyP(o.subtotal))}${Number(o.discount_total) ? line("Discount", "− " + moneyP(o.discount_total)) : ""}${line("Delivery", Number(o.shipping_fee) ? moneyP(o.shipping_fee) : "Free")}
 <tr class="tot"><td colspan="3" class="r">Total</td><td class="r">${moneyP(o.total)}</td></tr></tbody></table>
 <p class="foot">Thank you for shopping with PSORI CURE. Our products are skincare, not a medical treatment. This is a receipt for your order.</p>
-<button onclick="window.print()">Print or save as PDF</button></body></html>`;
+<button id="pcPrint">Print or save as PDF</button></body></html>`;
     const url = URL.createObjectURL(new Blob([html], { type: "text/html" }));
-    const w = window.open(url, "_blank");
+    const w = window.open(url, "_blank"); const wirePrint = (w) => { if (!w) return; const t = setInterval(() => { try { const b = w.document && w.document.getElementById("pcPrint"); if (b) { b.addEventListener("click", () => w.print()); clearInterval(t); } } catch (e) { clearInterval(t); } }, 100); setTimeout(() => clearInterval(t), 5000); };
+    wirePrint(w);
     if (!w) toast("Please allow pop-ups to see your invoice.");
     setTimeout(() => URL.revokeObjectURL(url), 60000);
   }
@@ -315,7 +319,7 @@ ${line("Subtotal", moneyP(o.subtotal))}${Number(o.discount_total) ? line("Discou
 
   function goSupport() {
     closeModal();
-    const f = $("#contactForm"); if (!f) { location.href = "index.html#contact"; return; }
+    const f = $("#contactForm"); if (!f) { location.href = "/#contact"; return; }
     const p = (window.PC_AUTH || {}).profile || {};
     [["name", p.name], ["phone", p.phone], ["email", p.email]].forEach(([k, v]) => { const el = f.elements[k]; if (el && v && !el.value) el.value = v; });
     f.scrollIntoView({ behavior: "smooth", block: "center" }); if (f.elements.message) f.elements.message.focus({ preventScroll: true });
@@ -397,7 +401,9 @@ ${line("Subtotal", moneyP(o.subtotal))}${Number(o.discount_total) ? line("Discou
     },
     async reviewForm(f, v) {
       if (v("body").length < 5) throw new Error("Please write a few words about the product.");
-      await ensureToken(); const r = await api("reviews", { product_id: v("product_id"), rating: Number(v("rating")), title: v("title"), body: v("body") });
+      const files = f.elements.photos && f.elements.photos.files && f.elements.photos.files.length ? f.elements.photos.files : null;
+      const pics = files && window.PCExtras ? await window.PCExtras.photos(files) : [];
+      await ensureToken(); const r = await api("reviews", { product_id: v("product_id"), rating: Number(v("rating")), title: v("title"), body: v("body"), photos: pics });
       accountView("orders", r.message || "Thank you! Your review will appear after our team checks it.");
     }
   };
@@ -470,7 +476,7 @@ ${line("Subtotal", moneyP(o.subtotal))}${Number(o.discount_total) ? line("Discou
     if (items.length < 2) return toast("Choose at least 2 products to compare.");
     const row = (label, f) => `<tr><th scope="row">${label}</th>${items.map(p => `<td>${f(p)}</td>`).join("")}</tr>`;
     openModal(`<h3 id="mTitle">Compare products</h3><div class="ctable"><table>
-      <thead><tr><td></td>${items.map(p => `<th scope="col"><img src="${esc(p.image)}" alt=""><a href="product.html?id=${esc(p.id)}">${esc(p.name)}</a></th>`).join("")}</tr></thead><tbody>
+      <thead><tr><td></td>${items.map(p => `<th scope="col"><img src="${esc(p.image)}" alt=""><a href="/product/${esc(p.id)}">${esc(p.name)}</a></th>`).join("")}</tr></thead><tbody>
       ${row("Price", p => `<span class="price">${money(p.price)}</span>`)}
       ${row("Category", p => esc(p.category))}
       ${row("Availability", p => p.stock === 0 ? "Out of stock" : p.stock > 0 ? "In stock" : "Ask us on WhatsApp")}
@@ -498,7 +504,7 @@ ${line("Subtotal", moneyP(o.subtotal))}${Number(o.discount_total) ? line("Discou
   let BUNDLES = [];
   const bundlesReady = fetch("/api/bundles").then(r => r.ok ? r.json() : []).then(l => { BUNDLES = Array.isArray(l) ? l : []; }).catch(() => {});
   const bundleHTML = b => `<article class="bundle"><h3>${esc(b.name)}</h3>${b.description ? `<p class="fine">${esc(b.description)}</p>` : ""}
-    <ul>${b.items.map(i => `<li>${i.quantity} × <a href="product.html?id=${esc(i.product_id)}">${esc(i.name)}</a></li>`).join("")}</ul>
+    <ul>${b.items.map(i => `<li>${i.quantity} × <a href="/product/${esc(i.product_id)}">${esc(i.name)}</a></li>`).join("")}</ul>
     <p><s class="fine">${money(b.normal_price)}</s> <span class="price">${money(b.bundle_price)}</span> <span class="tag in">Save ${money(b.saving)}</span></p>
     <button class="btn" data-bundle="${esc(b.slug)}">Add bundle to cart</button></article>`;
   function renderBundles(productId) {

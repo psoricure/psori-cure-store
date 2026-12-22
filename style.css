@@ -304,3 +304,13 @@ html.dark .skel{background:linear-gradient(100deg,var(--card) 30%,#17201d 50%,va
 html.dark .err,html.dark .result.err{color:#e58b7a}
 html.dark #pcConsent{background:#0b0f0d}
 html.dark .wish{background:rgba(5,8,7,.75)}
+/* Skin Diary, Spin the Wheel, review photos */
+.dlist{list-style:none;padding:0;display:grid;gap:.4rem;font-size:.92rem}
+input[type=range]{accent-color:var(--gold);width:100%}
+.spinwrap{position:relative;width:240px;margin:1rem auto}
+.spinptr{position:absolute;left:50%;top:-14px;transform:translateX(-50%);z-index:2;color:var(--gold);font-size:1.6rem;line-height:1}
+.spinwheel{position:relative;width:240px;height:240px;border-radius:50%;border:3px solid var(--gold);overflow:hidden}
+.spinwheel span{position:absolute;left:50%;top:50%;width:80px;margin-left:-40px;margin-top:-9px;text-align:center;font:600 .72rem/1.1 var(--sans);color:#2B2618;transform-origin:50% 50%}
+.rvph{display:block;max-width:100%;max-height:140px;border-radius:4px;margin:.4rem 0;object-fit:cover}
+
+@media(max-width:760px){.theme-btn{position:absolute;right:calc(clamp(1rem,4vw,3rem) + .4rem);bottom:.95rem;z-index:3;width:2rem;height:2rem;font-size:.95rem;background:var(--black)}}

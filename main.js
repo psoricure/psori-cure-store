@@ -43,14 +43,14 @@ const wa = (text) => "https://wa.me/" + WHATSAPP_NUMBER + "?text=" + encodeURICo
 const WA_TOPICS = [["Order status", "I would like an update on my order"], ["Payment", "I have a question about payment for my order"], ["Shipping", "I have a question about shipping for my order"],
   ["Delivery help", "I need help with the delivery of my order"], ["Returns and refunds", "I would like help with a return or refund for my order"], ["Product information", "I would like more information about the products in my order"]];
 function waHelp(orderNo) {
-  if (!WA_ON) return `<p class="fine">WhatsApp support is not available right now. Please use the <a href="index.html#contact">contact form</a>${WA_FALLBACK ? " or email " + esc(WA_FALLBACK) : ""}.</p>`;
+  if (!WA_ON) return `<p class="fine">WhatsApp support is not available right now. Please use the <a href="/#contact">contact form</a>${WA_FALLBACK ? " or email " + esc(WA_FALLBACK) : ""}.</p>`;
   return `<div class="wahelp" aria-label="Get help on WhatsApp">${WA_TOPICS.map(t => `<a class="chip" target="_blank" rel="noopener" href="${wa("Hello PSORI CURE! " + t[1] + (orderNo ? " (order " + orderNo + ")" : "") + ".")}">${t[0]}</a>`).join("")}</div>
-    <p class="fine">Please do not send card or payment details on WhatsApp. WhatsApp not opening? <a href="index.html#contact">Use our contact form</a>.</p>`;
+    <p class="fine">Please do not send card or payment details on WhatsApp. WhatsApp not opening? <a href="/#contact">Use our contact form</a>.</p>`;
 }
 // Loads the live WhatsApp settings (number, on/off, greeting) and refreshes every WhatsApp link on the page
 function pcApplyWa() {
   document.querySelectorAll("#waFab,#waLink,#aiWa").forEach(el => {
-    el.hidden = !WA_ON && el.id === "waFab"; el.href = WA_ON ? wa(WA_GREETING) : "index.html#contact";
+    el.hidden = !WA_ON && el.id === "waFab"; el.href = WA_ON ? wa(WA_GREETING) : "/#contact";
     if (el.id !== "waFab") { el.textContent = WA_ON ? (el.id === "aiWa" ? "Open WhatsApp" : "Chat on WhatsApp") : "Use our contact form"; if (!WA_ON) el.removeAttribute("target"); else el.target = "_blank"; }
   });
   document.querySelectorAll("[data-wa-ask]").forEach(el => {
@@ -69,8 +69,31 @@ function pcApplyContent(c) {
   } catch (e) {}
 }
 window.waReady = fetch("/api/site-config").then(r => r.ok ? r.json() : null).then(c => {
-  if (c) { WA_ON = c.wa_enabled !== false; if (/^[1-9]\d{9,14}$/.test(c.wa_number || "")) WHATSAPP_NUMBER = c.wa_number; if (c.wa_greeting) WA_GREETING = c.wa_greeting; WA_FALLBACK = c.fallback_email || ""; pcApplyContent(c.content); }
+  if (c) { WA_ON = c.wa_enabled !== false; if (/^[1-9]\d{9,14}$/.test(c.wa_number || "")) WHATSAPP_NUMBER = c.wa_number; if (c.wa_greeting) WA_GREETING = c.wa_greeting; WA_FALLBACK = c.fallback_email || ""; pcApplyContent(c.content); pcAnalytics(c.ga_id); }
 }).catch(() => {}).then(pcApplyWa);
+
+// Phase 12: logo fallback (no inline handler, so the strict security policy can stay on)
+document.querySelectorAll("img[data-logo]").forEach(img => {
+  const fb = () => { const s = document.createElement("span"); s.className = "wordmark"; s.textContent = "PSORI CURE"; img.replaceWith(s); };
+  if (img.complete && !img.naturalWidth) fb(); else img.addEventListener("error", fb, { once: true });
+});
+// Phase 12: Google Analytics is OFF unless the owner sets GA_MEASUREMENT_ID, and even then it loads only after the visitor says yes.
+function pcAnalytics(id) {
+  if (!/^G-[A-Z0-9]{6,14}$/.test(id || "")) return;
+  let choice = null; try { choice = localStorage.getItem("pc_analytics"); } catch (e) {}
+  const load = () => {
+    if (document.getElementById("pcGa")) return;
+    window.dataLayer = window.dataLayer || []; window.gtag = function () { window.dataLayer.push(arguments); };
+    gtag("js", new Date()); gtag("config", id, { anonymize_ip: true });
+    const s = document.createElement("script"); s.id = "pcGa"; s.async = true; s.src = "https://www.googletagmanager.com/gtag/js?id=" + encodeURIComponent(id); document.head.appendChild(s);
+  };
+  if (choice === "yes") return load();
+  if (choice === "no" || navigator.doNotTrack === "1") return;
+  const b = document.createElement("div"); b.id = "pcConsent"; b.setAttribute("role", "dialog"); b.setAttribute("aria-label", "Analytics choice");
+  b.innerHTML = '<span>We would like to use anonymous visit statistics (Google Analytics) to improve the shop. Is that OK?</span><div class="r"><button class="btn" data-a="yes">Yes, that is OK</button><button class="btn ghost" data-a="no">No thanks</button></div>';
+  b.addEventListener("click", e => { const a = e.target.dataset && e.target.dataset.a; if (!a) return; try { localStorage.setItem("pc_analytics", a); } catch (x) {} b.remove(); if (a === "yes") load(); });
+  document.body.appendChild(b);
+}
 const store = { get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } },
                 set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 
@@ -101,7 +124,7 @@ let liveCatalogue = false;
 const productsReady = fetch("/api/products").then(r => r.ok ? r.json() : Promise.reject()).then(list => {
   if (!Array.isArray(list) || !list.length) return;
   const mapped = list.map(p => ({ id: p.id, name: p.name, price: Number(p.price), currency: p.currency, category: p.category,
-    image: String(p.image || "").replace(/^\//, ""), images: p.images || [], stock: p.inStock == null ? null : (p.inStock ? 1 : 0),
+    image: pcImg(p.image), images: p.images || [], stock: p.inStock == null ? null : (p.inStock ? 1 : 0),
     description: p.description, ingredients: p.ingredients || [], howTo: p.howTo, howToNote: p.howToNote, precautions: p.precautions }));
   PRODUCTS.splice(0, PRODUCTS.length, ...mapped); liveCatalogue = true;
 }).catch(() => {}).then(syncCartWithCatalogue);
@@ -114,16 +137,18 @@ function syncCartWithCatalogue(){
   save(); renderCart();
 }
 const reviewsReady = fetch("/api/reviews").then(r => r.ok ? r.json() : []).then(list => {
-  REVIEWS.splice(0, REVIEWS.length, ...list.map(r => ({ productId: r.product_id, name: r.name, text: r.body, title: r.title, rating: r.rating, verified: r.verified_purchase })));
+  REVIEWS.splice(0, REVIEWS.length, ...list.map(r => ({ productId: r.product_id, name: r.name, text: r.body, title: r.title, rating: r.rating, verified: r.verified_purchase, photos: Array.isArray(r.photos) ? r.photos : [] })));
 }).catch(() => {});
 
 const availHTML = p => p.stock === 0 ? '<span class="tag out">Out of stock</span>' : (p.stock > 0 ? '<span class="tag in">In stock</span>' : "");
-const cardHTML = p => `<article class="card" data-card="${esc(p.id)}"><a class="ph" href="product.html?id=${esc(p.id)}"><img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy"></a>
+// Product photo addresses always start with "/" (or are full https addresses), so they work from any page address such as /product/naval-oil
+function pcImg(u) { u = String(u || ""); return !u || /^(https?:)?\/\//.test(u) || u.startsWith("/") ? u : "/" + u; }
+const cardHTML = p => `<article class="card" data-card="${esc(p.id)}"><a class="ph" href="/product/${esc(p.id)}"><img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy"></a>
     <button class="wish" data-wish="${esc(p.id)}" aria-label="Save ${esc(p.name)} to wishlist" aria-pressed="false">♡</button>
-    <div class="b"><span class="cat">${esc(p.category)} ${availHTML(p)}</span><h3><a href="product.html?id=${esc(p.id)}">${esc(p.name)}</a></h3><span class="price">${money(p.price)}</span>
+    <div class="b"><span class="cat">${esc(p.category)} ${availHTML(p)}</span><h3><a href="/product/${esc(p.id)}">${esc(p.name)}</a></h3><span class="price">${money(p.price)}</span>
     <button class="btn" data-add="${esc(p.id)}" ${p.stock === 0 ? "disabled" : ""}>${p.stock === 0 ? "Out of stock" : "Add to cart"}</button>
     <label class="cmp"><input type="checkbox" data-compare="${esc(p.id)}"> Compare</label></div></article>`;
-const reviewHTML = r => `<article class="card"><div class="b"><span class="stars" aria-label="${r.rating} out of 5">${stars(r.rating || 5)}</span>${r.title ? "<h3>" + esc(r.title) + "</h3>" : ""}<p>${esc(r.text)}</p><span class="price">${esc(r.name)}${r.verified ? ' <small class="verified">Verified purchase</small>' : ""}</span></div></article>`;
+const reviewHTML = r => `<article class="card"><div class="b"><span class="stars" aria-label="${r.rating} out of 5">${stars(r.rating || 5)}</span>${r.title ? "<h3>" + esc(r.title) + "</h3>" : ""}<p>${esc(r.text)}</p>${(r.photos || []).filter(u => /^data:image\/jpeg;base64,/.test(u)).map(u => `<img class="rvph" src="${u}" alt="Photo from the customer" loading="lazy">`).join("")}<span class="price">${esc(r.name)}${r.verified ? ' <small class="verified">Verified purchase</small>' : ""}</span></div></article>`;
 
 function renderProducts(category){
   if (window.Shop) return Shop.render(category === undefined ? undefined : { category: category || "" });
@@ -175,7 +200,7 @@ function renderCart(){
     return;
   }
   $("#cartBody").innerHTML = cart.map(i => { const p = PRODUCTS.find(x => x.id === i.id) || {};
-    return `<div class="line"><a class="thumb" href="product.html?id=${esc(i.id)}"><img src="${esc(p.image || "")}" alt=""></a>
+    return `<div class="line"><a class="thumb" tabindex="-1" aria-hidden="true" href="/product/${esc(i.id)}"><img src="${esc(p.image || "")}" alt=""></a>
     <div class="info"><strong>${esc(i.name)}</strong><span class="fine">${money(i.price)} each</span>
       <div class="qty"><button data-dec="${esc(i.id)}" aria-label="Decrease ${esc(i.name)}" ${i.qty <= 1 ? "disabled" : ""}>−</button><span aria-live="polite">${i.qty}</span><button data-inc="${esc(i.id)}" aria-label="Increase ${esc(i.name)}" ${i.qty >= MAX_QTY ? "disabled" : ""}>+</button></div></div>
     <div class="end"><span class="price">${money(i.price * i.qty)}</span><button class="link rm" data-remove="${esc(i.id)}" aria-label="Remove ${esc(i.name)}">Remove</button></div></div>`; }).join("")
@@ -307,9 +332,9 @@ function renderSuccess(){
     ${o.payment_error ? `<p class="err">${esc(o.payment_error)}</p>` : ""}
     ${o.customs_note ? `<p class="fine"><strong>Customs and import duties:</strong> ${esc(o.customs_note)}</p>` : ""}
     <p class="fine">Please save your order number. We will contact you on WhatsApp to confirm your order.</p>
-    ${WA_ON ? `<a class="btn" style="width:100%;text-align:center" target="_blank" rel="noopener" href="${wa("Hello PSORI CURE! I just placed order " + (o.order_number || "") + ". Please confirm it.")}">Confirm on WhatsApp</a>` : `<p class="fine">Need help? Use the <a href="index.html#contact">contact form</a>.</p>`}
+    ${WA_ON ? `<a class="btn" style="width:100%;text-align:center" target="_blank" rel="noopener" href="${wa("Hello PSORI CURE! I just placed order " + (o.order_number || "") + ". Please confirm it.")}">Confirm on WhatsApp</a>` : `<p class="fine">Need help? Use the <a href="/#contact">contact form</a>.</p>`}
     ${waHelp(o.order_number)}
-    <a class="btn ghost" style="width:100%;text-align:center" href="index.html#track" data-close>Track your order</a>
+    <a class="btn ghost" style="width:100%;text-align:center" href="/#track" data-close>Track your order</a>
     <button class="link" data-done>Continue shopping</button></div>`;
 }
 
@@ -335,11 +360,18 @@ function addToCart(p, qty){
   if (add < qty) toast("Only " + add + " more added: the limit is " + MAX_QTY + " per product.");
   return add;
 }
+let cartReturnFocus = null;
 function openCart(open){
   const d=$("#drawer");
-  if(open){ d.hidden=false; requestAnimationFrame(()=>d.classList.add("open")); refreshQuote(); }
-  else { d.classList.remove("open"); setTimeout(()=>{ d.hidden=true; if (view === "success") { view = "cart"; renderCart(); } },300); }
+  if(open){ if (d.hidden) cartReturnFocus = document.activeElement; d.hidden=false; requestAnimationFrame(()=>{ d.classList.add("open"); const c = $("#cartClose"); if (c) c.focus(); }); refreshQuote(); }
+  else { d.classList.remove("open"); setTimeout(()=>{ d.hidden=true; if (view === "success") { view = "cart"; renderCart(); } },300); if (cartReturnFocus && cartReturnFocus.focus) { try { cartReturnFocus.focus(); } catch (e) {} } cartReturnFocus = null; }
 }
+// Keyboard: Escape closes the cart; Tab stays inside the open cart
+document.addEventListener("keydown", e => {
+  const d = $("#drawer"); if (!d || d.hidden) return;
+  if (e.key === "Escape" && !document.querySelector("#pcModal:not([hidden])")) { openCart(false); return; }
+  if (e.key === "Tab") { const f = [...d.querySelectorAll("a[href],button:not([disabled]),input:not([disabled]),select,textarea,[tabindex]:not([tabindex='-1'])")].filter(x => x.offsetParent !== null); if (!f.length) return; const first = f[0], last = f[f.length - 1]; if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); } else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); } }
+});
 
 document.addEventListener("click", e => {
   const t = e.target.closest("[data-add],[data-inc],[data-dec],[data-remove],[data-clear],[data-close],[data-cat],[data-checkout],[data-back],[data-coupon],[data-uncoupon],[data-done]");
@@ -442,4 +474,4 @@ setTimeout(() => { const l = $("#loader"); if (l && !l.classList.contains("done"
     try { history.replaceState(null, "", location.pathname + (location.hash || "")); } catch (e) {}
   }
 })();
-document.head.appendChild(Object.assign(document.createElement("script"),{src:"chatbot.js"}));
+document.head.appendChild(Object.assign(document.createElement("script"),{src:"/chatbot.js"}));
