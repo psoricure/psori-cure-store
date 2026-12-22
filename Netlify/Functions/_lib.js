@@ -32,8 +32,8 @@ async function sb(path, { method = "GET", body, prefer, headers = {} } = {}) {
 const rpc = (fn, args) => sb("/rest/v1/rpc/" + fn, { method: "POST", body: args });
 const enc = encodeURIComponent;
 
-function readBody(event) {
-  if (!event.body || event.body.length > 20000) return null;
+function readBody(event, max) {
+  if (!event.body || event.body.length > (max || 20000)) return null;
   try { const b = JSON.parse(event.body); return b && typeof b === "object" && !Array.isArray(b) ? b : null; } catch (e) { return null; }
 }
 const str = (v, max) => String(v == null ? "" : v).trim().slice(0, max);

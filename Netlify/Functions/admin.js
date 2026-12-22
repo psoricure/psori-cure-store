@@ -25,7 +25,9 @@ async function view(name, q, role) {
   if (name === "categories") return sb("/rest/v1/categories?select=*&order=sort_order");
   if (name === "reviews") {
     const st = ["pending", "approved", "rejected"].includes(q.status) ? "&status=eq." + q.status : "";
-    return sb("/rest/v1/reviews?select=id,product_id,rating,title,body,verified_purchase,status,created_at,customer:customers(full_name)" + st + "&order=created_at.desc&limit=200");
+    const cols = "id,product_id,rating,title,body,verified_purchase,status,created_at,customer:customers(full_name)";
+    const withPhotos = await sb("/rest/v1/reviews?select=" + cols + ",photos" + st + "&order=created_at.desc&limit=200");
+    return withPhotos.ok ? withPhotos : sb("/rest/v1/reviews?select=" + cols + st + "&order=created_at.desc&limit=200");
   }
   if (name === "deletion_requests") return sb("/rest/v1/account_deletion_requests?select=id,status,reason,requested_at,resolved_at,customer:customers(full_name,email,phone)&order=requested_at.desc&limit=200");
   if (name === "coupons") return sb("/rest/v1/coupons?select=*&order=code");

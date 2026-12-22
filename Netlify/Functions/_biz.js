@@ -7,6 +7,7 @@ const S = require("./_shop");
 // ---------- settings ----------
 const DEFAULTS = {
   marketing_config: { abandoned_cart: { enabled: false, after_hours: 24 }, repeat_purchase: { enabled: false, after_days: 45 }, from_name: "PSORI CURE" },
+  spin_config: { enabled: false, cooldown_days: 7, coupon_days: 14, min_subtotal: 1500, prizes: [{ label: "PKR 100 off", value: 100, weight: 20 }, { label: "PKR 200 off", value: 200, weight: 8 }, { label: "PKR 300 off", value: 300, weight: 2 }, { label: "Better luck next time", value: 0, weight: 70 }] },
   loyalty_config: { enabled: false, earn_per_100: 1, redeem_points: 500, redeem_value: 250, referral_points: 300, coupon_days: 60 },
   ai_config: { chat_enabled: true, daily_limit: 400, shop_tools_enabled: true },
   site_content: { announcement: "", hero_title: "", hero_text: "" }
